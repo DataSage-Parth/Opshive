@@ -16,3 +16,6 @@ benchmarks/replay_results.jsonl
 archive/
 
 benchmarks/live_results/
+
+# Local audit output may contain sensitive evidence
+/aftercompile/
