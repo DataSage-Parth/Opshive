@@ -20,12 +20,21 @@ function report(target,title,data){
  if(data.before&&data.after){const pair=el("div","","evidencePair");for(const [label,v] of [["Before repair",data.before],["After repair",data.after]]){const panel=el("div","","evidence");panel.append(el("h3",label),el("strong",v.application_connected===true?"Connected":v.application_connected===false?"Disconnected":"Unknown"),el("pre",JSON.stringify(v,null,2)));pair.append(panel)}a.append(pair)}
  if(data.execution_trace?.length){a.append(el("h3","Execution trace"));const flow=el("ol","","trace");for(const event of data.execution_trace){const item=el("li","");item.append(el("strong",String(event.event).replaceAll("_"," ")),el("small",event.elapsed+" s"),el("p",typeof event.detail==="string"?event.detail:JSON.stringify(event.detail)));flow.append(item)}a.append(flow)}
  for(const key of ["diagnosis","resolution","verification"]){if(typeof data[key]==="string"){a.append(el("h3",key),el("pre",data[key]))}}
+ const evaluations=data.memory_evaluations??data.decision?.memory_evaluations??[];
+ if(evaluations.length){a.append(el("h3","Memory applicability"));for(const evaluation of evaluations){const panel=el("div","","evidence");panel.append(el("strong",String(evaluation.status??"Evaluated").toUpperCase()),el("p",evaluation.reason??"No reason recorded"),el("small",evaluation.memory_id??""));a.append(panel)}}
  if(data.immune_outcome)a.append(el("p","Reliability update: "+(data.immune_outcome.recorded?data.immune_outcome.event:data.immune_outcome.reason)));
  const details=el("details","");details.append(el("summary","Inspect raw evidence and routing data"),el("pre",JSON.stringify(data,null,2)));a.append(details);target.append(a)
 }
-async function action(button,target,fn){button.disabled=true;target.textContent="Running…";try{await fn()}catch(e){target.textContent=e.message}finally{button.disabled=false}}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==b.dataset.page);document.querySelectorAll("nav button").forEach(n=>n.classList.toggle("active",n===b))});
+let busy=false;
+async function action(button,target,fn){
+ if(busy)return;
+ busy=true;button.disabled=true;target.replaceChildren(el("div","Operation running. Waiting for actual results…","running"));target.setAttribute("aria-busy","true");
+ try{await fn()}catch(e){target.replaceChildren(el("div",e.message,"request-error"))}finally{button.disabled=false;busy=false;target.removeAttribute("aria-busy")}
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==b.dataset.page);document.querySelectorAll("nav button").forEach(n=>{n.classList.toggle("active",n===b);if(n===b)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current")})});
 document.querySelector("nav button").click();
+document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{document.querySelector('nav button[data-page="'+b.dataset.jump+'"]').click();window.scrollTo(0,0)});
+$("example").onclick=()=>{$("description").value="My Flask application cannot connect to Redis on localhost port 6379. It reports connection refused."; $("description").focus()};
 async function init(){
  const s=await api("status");token=s.token;$("status").textContent=s.live_ready?"● LIVE CONFIGURED":"○ OFFLINE ARENA";
  const b=await api("benchmarks");const p=b.policy_comparison,a=b.adversarial_results;
