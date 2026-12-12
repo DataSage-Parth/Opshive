@@ -1,0 +1,96 @@
+"""Explicit, synthetic-only Meko native context experiment."""
+import argparse
+import asyncio
+import json
+import time
+
+TOOLS = ("context_search", "conversation_add_message", "track_token_usage",
+         "artifact_put", "knowledgebase_search", "selflearning_status",
+         "selflearning_verify", "conversation_get")
+
+
+async def discover(session):
+    schemas = {}
+    cursor = None
+    while True:
+        page = await session.list_tools(**({"cursor": cursor} if cursor else {}))
+        for tool in page.tools:
+            if tool.name in TOOLS:
+                schemas[tool.name] = tool.input_schema
+        cursor = getattr(page, "next_cursor", None)
+        if not cursor:
+            return schemas
+
+
+def scoped_arguments(schema, values):
+    properties = schema.get("properties", {})
+    if "datapack_id" not in properties or not values.get("datapack_id"):
+        raise ValueError("Explicit datapack scope required")
+    args = {key: value for key, value in values.items() if key in properties}
+    missing = set(schema.get("required", [])) - args.keys()
+    if missing:
+        raise ValueError("Unsupported required fields: " + ", ".join(sorted(missing)))
+    return args
+
+
+def context_summary(result):
+    if not isinstance(result, dict):
+        raise ValueError("Unexpected context response")
+    summary = {}
+    for name in ("memory", "knowledge_base", "conversation"):
+        bucket = result.get(name)
+        if isinstance(bucket, list):
+            summary[name] = {"count": len(bucket), "status": "returned"}
+        elif isinstance(bucket, dict):
+            hits = bucket.get("results")
+            summary[name] = {"count": len(hits) if isinstance(hits, list) else None,
+                             "status": bucket.get("status", "unspecified")}
+        else:
+            summary[name] = {"count": None, "status": "unrecognized"}
+    return {"sources": summary, "match_quality": result.get("match_quality")}
+
+
+async def probe():
+    from services import meko_client as client
+    async with client.meko_session() as session:
+        schemas = await discover(session)
+    return schemas
+
+
+async def experiment(query):
+    from services import meko_client as client
+    schemas = await probe()
+    schema = schemas.get("context_search")
+    if not schema:
+        raise RuntimeError("context_search unavailable")
+    conversation = await client.create_conversation("opshive_context_reviewer", "Synthetic context evaluation")
+    args = scoped_arguments(schema, {
+        "query": query, "conversation_id": conversation,
+        "agent_id": "opshive_context_reviewer", "datapack_id": client.DATAPACK_ID,
+        "limit": 5, "force_source": "auto"
+    })
+    start = time.perf_counter()
+    result = await client.call_tool("context_search", args)
+    return {"tool": "context_search", "elapsed_seconds": round(time.perf_counter()-start, 3),
+            "summary": context_summary(result),
+            "response_fields": sorted(result), "repair_authorized": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--discover", action="store_true")
+    parser.add_argument("--live", action="store_true")
+    args = parser.parse_args()
+    if args.discover and args.live:
+        parser.error("Choose one operation")
+    if args.discover:
+        result = asyncio.run(probe())
+    elif args.live:
+        result = asyncio.run(experiment("Synthetic local Redis connection refused on an incorrect application port"))
+    else:
+        result = {"mode": "dry_run", "tools_to_discover": TOOLS, "external_calls": 0}
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
