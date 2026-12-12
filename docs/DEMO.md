@@ -10,7 +10,7 @@ Use the local command center, a dedicated synthetic datapack, and rotated creden
 2. **Overview:** Show the recorded 12-challenge synthetic comparison: 25% versus 100% correct recall-or-abstain decisions. Explain the deliberately simple baseline.
 3. **Arena:** Select misleading high similarity. Execute the challenge and inspect the actual selected runbook, rejected alternatives and connectivity evidence. The arena does not call external APIs.
 4. **Live replay:** Select incorrect application port. Inspect actual retrieval, routing and before/after evidence. If the result is RECALL with zero Gemini calls, explain why. If it is not, show the actual outcome rather than claiming success. Meko retrieval still consumes provider resources.
-5. **Knowledge history:** Inspect the recorded reliability update and move the historical slider. Replay currently uses a fixed benchmark datapack; ensure the configured datapack matches it when viewing history.
+5. **Knowledge history:** Inspect the recorded reliability update and move the historical slider. Replay and history use the configured datapack. Ensure it is seeded with the synthetic training fixtures.
 6. **Conclusion:** OpsHive does not merely remember; it checks whether a memory is applicable and records evidence of outcomes.
 
 ## Claims to avoid
