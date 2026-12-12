@@ -62,6 +62,13 @@ Fill the local .env with your own credentials and a dedicated synthetic Meko dat
 python -m uvicorn webapp:app --host 127.0.0.1 --port 8000
 ```
 
+Before live replay, seed the dedicated synthetic datapack (replace the placeholder with its UUID):
+
+```powershell
+python -m datasets.seed_meko --apply --limit 20 --datapack-id YOUR_DATAPACK_UUID
+python -m datasets.seed_meko --verify --limit 20 --datapack-id YOUR_DATAPACK_UUID
+```
+
 Open http://127.0.0.1:8000. The offline arena and recorded benchmark dashboard do not require live API requests. Incident analysis and live replay require provider configuration. See [security boundary](SECURITY.md).
 
 ## Reproduce the experiments
