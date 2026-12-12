@@ -7,7 +7,9 @@ client = TestClient(app)
 def test_home():
     response = client.get("/")
     assert response.status_code == 200
-    assert "OPSHIVE" in response.text
+    assert "opshive" in response.text.lower()
+    assert 'id="incidentForm"' in response.text
+    assert 'id="replayLaunch"' in response.text
 
 
 def test_assets():
