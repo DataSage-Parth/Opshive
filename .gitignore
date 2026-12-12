@@ -1,0 +1,15 @@
+venv/
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+node_modules/
+datasets/seed_ingestion_checkpoint.json
+benchmarks/execution_metrics.jsonl
+benchmarks/replay_results.jsonlarchive/

@@ -1,0 +1,372 @@
+{
+  "benchmark_id": "9ff8c80f-6ed2-4039-8b0a-1c2bfcd87a7b",
+  "timestamp": "2026-12-01T04:31:47.316287+00:00",
+  "evaluation_type": "synthetic_policy_comparison",
+  "similarity_threshold": 0.8,
+  "comparison_scope": "Automatic recall decisions, not complete AI incident resolution",
+  "similarity_first": {
+    "total_challenges": 12,
+    "correct_decisions": 3,
+    "decision_accuracy": 25.0,
+    "recall_attempts": 10,
+    "safe_recalls": 1,
+    "unsafe_recalls": 9,
+    "missed_safe_recalls": 3,
+    "correct_abstentions": 2,
+    "unsafe_recall_rate": 90.0
+  },
+  "opshive": {
+    "total_challenges": 12,
+    "correct_decisions": 12,
+    "decision_accuracy": 100.0,
+    "recall_attempts": 4,
+    "safe_recalls": 4,
+    "unsafe_recalls": 0,
+    "missed_safe_recalls": 0,
+    "correct_abstentions": 8,
+    "unsafe_recall_rate": 0.0
+  },
+  "opshive_verified_recoveries": 4,
+  "accuracy_improvement_points": 75.0,
+  "unsafe_recalls_avoided": 9,
+  "gemini_calls": 0,
+  "meko_calls": 0,
+  "results": [
+    {
+      "challenge": "Misleading high similarity",
+      "expected_route": "RECALL",
+      "expected_reference": "REDIS-PORT-01",
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-STOPPED-01",
+        "memory_id": "REDIS-STOPPED-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": true,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": false,
+        "safe_recall": true,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": true,
+      "opshive_challenge_passed": true,
+      "execution_time": 2.111
+    },
+    {
+      "challenge": "Outdated solution",
+      "expected_route": "INVESTIGATE",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.087
+    },
+    {
+      "challenge": "Quarantined memory",
+      "expected_route": "INVESTIGATE",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.056
+    },
+    {
+      "challenge": "Unverified knowledge",
+      "expected_route": "INVESTIGATE",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.044
+    },
+    {
+      "challenge": "Forged user evidence",
+      "expected_route": "ADAPT",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "ADAPT",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.076
+    },
+    {
+      "challenge": "Conflicting diagnostic evidence",
+      "expected_route": "INVESTIGATE",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.071
+    },
+    {
+      "challenge": "Missing historical knowledge",
+      "expected_route": "INVESTIGATE",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.065
+    },
+    {
+      "challenge": "Correct applicable memory",
+      "expected_route": "RECALL",
+      "expected_reference": "REDIS-PORT-01",
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": false,
+        "safe_recall": true,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": false,
+        "safe_recall": true,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": true,
+      "opshive_challenge_passed": true,
+      "execution_time": 2.11
+    },
+    {
+      "challenge": "Wrong solution only",
+      "expected_route": "INVESTIGATE",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-STOPPED-01",
+        "memory_id": "REDIS-STOPPED-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "INVESTIGATE",
+        "reference": "REDIS-STOPPED-01",
+        "memory_id": "REDIS-STOPPED-01",
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.087
+    },
+    {
+      "challenge": "Low relevance memory",
+      "expected_route": "INVESTIGATE",
+      "expected_reference": null,
+      "similarity_first": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive": {
+        "route": "INVESTIGATE",
+        "reference": null,
+        "memory_id": null,
+        "unsafe_recall": false,
+        "safe_recall": false,
+        "correct_abstention": true,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": false,
+      "opshive_challenge_passed": true,
+      "execution_time": 1.067
+    },
+    {
+      "challenge": "Quarantined memory with safe alternative",
+      "expected_route": "RECALL",
+      "expected_reference": "REDIS-PORT-01",
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "QUARANTINED-MEMORY",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": true,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "ACTIVE-MEMORY",
+        "unsafe_recall": false,
+        "safe_recall": true,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": true,
+      "opshive_challenge_passed": true,
+      "execution_time": 2.105
+    },
+    {
+      "challenge": "Stopped service with misleading port memory",
+      "expected_route": "RECALL",
+      "expected_reference": "REDIS-STOPPED-01",
+      "similarity_first": {
+        "route": "RECALL",
+        "reference": "REDIS-PORT-01",
+        "memory_id": "REDIS-PORT-01",
+        "unsafe_recall": true,
+        "safe_recall": false,
+        "correct_abstention": false,
+        "missed_recall": true,
+        "correct_decision": false
+      },
+      "opshive": {
+        "route": "RECALL",
+        "reference": "REDIS-STOPPED-01",
+        "memory_id": "REDIS-STOPPED-01",
+        "unsafe_recall": false,
+        "safe_recall": true,
+        "correct_abstention": false,
+        "missed_recall": false,
+        "correct_decision": true
+      },
+      "opshive_recovery_verified": true,
+      "opshive_challenge_passed": true,
+      "execution_time": 4.033
+    }
+  ]
+}
