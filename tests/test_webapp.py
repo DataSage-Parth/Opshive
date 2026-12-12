@@ -40,3 +40,30 @@ def test_benchmarks():
 
 def test_invalid_mode():
     assert client.post("/api/incidents", json={"incident": "test", "mode": "invalid"}).status_code == 422
+
+
+def test_replay_requires_token():
+    assert client.post("/api/replay/wrong_port").status_code == 403
+
+
+def test_replay_rejects_unknown_scenario():
+    token = client.get("/api/status").json()["token"]
+    assert client.post("/api/replay/unknown", headers={"X-OpsHive-Token": token}).status_code == 422
+
+
+def test_replay_without_credentials(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    token = client.get("/api/status").json()["token"]
+    assert client.post("/api/replay/wrong_port", headers={"X-OpsHive-Token": token}).status_code == 503
+
+
+def test_replay_calls_laboratory(monkeypatch):
+    import laboratory.replay
+    import webapp
+    async def fake_replay(scenario):
+        return {"scenario": scenario, "recovery_verified": True}
+    monkeypatch.setattr(laboratory.replay, "replay_incident", fake_replay)
+    monkeypatch.setattr(webapp, "status", lambda: {"live_ready": True})
+    response = client.post("/api/replay/wrong_port", headers={"X-OpsHive-Token": webapp.session_token})
+    assert response.status_code == 200
+    assert response.json()["scenario"] == "wrong_port"
