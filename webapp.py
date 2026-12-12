@@ -123,3 +123,18 @@ def timeline(memory_id: str, request: Request):
     if not pack:
         raise HTTPException(404, "No configured datapack")
     return KnowledgeTimeMachine(MemoryImmuneSystem(pack)).get_timeline(memory_id)
+
+
+@app.post("/api/replay/{scenario}")
+async def replay(scenario: Literal["wrong_port", "service_stopped"], request: Request):
+    authorize(request)
+    if not status()["live_ready"]:
+        raise HTTPException(503, "Configure local API credentials first")
+    if lock.locked():
+        raise HTTPException(409, "Another operation is running")
+    async with lock:
+        try:
+            from laboratory.replay import replay_incident
+            return await replay_incident(scenario)
+        except Exception:
+            raise HTTPException(502, "Laboratory replay failed; inspect local configuration") from None
