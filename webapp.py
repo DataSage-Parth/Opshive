@@ -8,7 +8,7 @@ from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -23,16 +23,23 @@ session_token = secrets.token_urlsafe(32)
 @app.middleware("http")
 async def local_guard(request: Request, call_next):
     if request.url.hostname not in {"localhost", "127.0.0.1", "::1", "testserver"}:
-        return __import__("starlette.responses", fromlist=["JSONResponse"]).JSONResponse({"detail": "Local access only"}, status_code=403)
+        return JSONResponse({"detail": "Local access only"}, status_code=403)
+    origin = request.headers.get("origin")
+    if origin and origin != str(request.base_url).rstrip("/"):
+        return JSONResponse({"detail": "Cross-origin access denied"}, status_code=403)
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return JSONResponse({"detail": "Cross-site access denied"}, status_code=403)
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     return response
 
 
 def authorize(request):
-    if request.headers.get("X-OpsHive-Token") != session_token:
+    if not secrets.compare_digest(request.headers.get("X-OpsHive-Token", "").encode("utf-8"), session_token.encode("utf-8")):
         raise HTTPException(403, "Invalid session token")
 
 
