@@ -8,7 +8,21 @@ async function api(path,options={}) {
   return data;
 }
 function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
-function report(target,title,data){target.replaceChildren();const a=el("article","");a.append(el("h2",title),el("pre",JSON.stringify(data,null,2)));target.append(a)}
+function report(target,title,data){
+ target.replaceChildren();
+ const a=el("article","");a.append(el("h2",title));
+ const metrics=el("div","","tiles");
+ for(const [label,value] of [["Route",data.route??data.actual_route],["Gemini calls",data.metrics?.llm_calls],["Tokens",data.metrics?.total_tokens],["Recovery",typeof data.recovery_verified==="boolean"?(data.recovery_verified?"Verified":"Not verified"):undefined]]){
+  if(value===undefined)continue;const t=el("div","","tile");t.append(el("span",label),el("strong",value));metrics.append(t);
+ }
+ a.append(metrics);
+ if(data.routing_reason||data.reason||data.decision?.reason)a.append(el("p",data.routing_reason||data.reason||data.decision.reason));
+ if(data.before&&data.after){const pair=el("div","","evidencePair");for(const [label,v] of [["Before repair",data.before],["After repair",data.after]]){const panel=el("div","","evidence");panel.append(el("h3",label),el("strong",v.application_connected===true?"Connected":v.application_connected===false?"Disconnected":"Unknown"),el("pre",JSON.stringify(v,null,2)));pair.append(panel)}a.append(pair)}
+ if(data.execution_trace?.length){a.append(el("h3","Execution trace"));const flow=el("ol","","trace");for(const event of data.execution_trace){const item=el("li","");item.append(el("strong",String(event.event).replaceAll("_"," ")),el("small",event.elapsed+" s"),el("p",typeof event.detail==="string"?event.detail:JSON.stringify(event.detail)));flow.append(item)}a.append(flow)}
+ for(const key of ["diagnosis","resolution","verification"]){if(typeof data[key]==="string"){a.append(el("h3",key),el("pre",data[key]))}}
+ if(data.immune_outcome)a.append(el("p","Reliability update: "+(data.immune_outcome.recorded?data.immune_outcome.event:data.immune_outcome.reason)));
+ const details=el("details","");details.append(el("summary","Inspect raw evidence and routing data"),el("pre",JSON.stringify(data,null,2)));a.append(details);target.append(a)
+}
 async function action(button,target,fn){button.disabled=true;target.textContent="Running…";try{await fn()}catch(e){target.textContent=e.message}finally{button.disabled=false}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==b.dataset.page);document.querySelectorAll("nav button").forEach(n=>n.classList.toggle("active",n===b))});
 document.querySelector("nav button").click();
@@ -22,6 +36,15 @@ async function init(){
 $("incidentForm").onsubmit=e=>{e.preventDefault();action(e.submitter,$("incidentResult"),async()=>{const r=await api("incidents",{method:"POST",body:JSON.stringify({incident:$("description").value,mode:$("mode").value})});report($("incidentResult"),r.route+" / Analysis only",r)})};
 $("launch").onclick=()=>action($("launch"),$("arenaResult"),async()=>{const r=await api("challenges/"+$("challenge").value,{method:"POST"});report($("arenaResult"),r.actual_route+" / "+(r.passed?"Challenge passed":"Challenge failed"),r)});
 $("refresh").onclick=()=>action($("refresh"),$("memoryList"),async()=>{const r=await api("memories");$("memoryList").replaceChildren();$("history").hidden=true;for(const m of r.memories){const b=el("button",m.memory_id+" / "+m.state+" / "+m.trust_score,"memory");b.onclick=async()=>{try{const t=await api("memories/"+encodeURIComponent(m.memory_id));timeline=t.timeline;$("position").max=timeline.length-1;$("position").value=timeline.length-1;$("history").hidden=false;showSnapshot()}catch(e){$("memoryList").append(el("p",e.message))}};$("memoryList").append(b)}if(!r.memories.length)$("memoryList").textContent="No tracked memories in configured datapack."});
-function showSnapshot(){$("snapshot").textContent=JSON.stringify(timeline[Number($("position").value)],null,2)}
+function showSnapshot(){
+ const position=Number($("position").value),entry=timeline[position];if(!entry)return;
+ const chart=$("trustChart");chart.replaceChildren();const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 600 180");svg.setAttribute("role","img");svg.setAttribute("aria-label","Reliability history, selected event "+position);
+ const points=timeline.map((e,i)=>[30+i*540/Math.max(1,timeline.length-1),150-120*Number(e.health.trust_score)]);
+ for(const y of [30,90,150]){const line=document.createElementNS(ns,"line");for(const [k,v] of Object.entries({x1:30,x2:570,y1:y,y2:y,stroke:"#415249"}))line.setAttribute(k,v);svg.append(line)}
+ const line=document.createElementNS(ns,"polyline");line.setAttribute("points",points.map(p=>p.join(",")).join(" "));line.setAttribute("fill","none");line.setAttribute("stroke","#c9f66f");line.setAttribute("stroke-width","3");svg.append(line);
+ points.forEach(([x,y],i)=>{const dot=document.createElementNS(ns,"circle");dot.setAttribute("cx",x);dot.setAttribute("cy",y);dot.setAttribute("r",i===position?7:3);dot.setAttribute("fill",timeline[i].health.state==="quarantined"?"#ff8888":"#c9f66f");svg.append(dot)});chart.append(svg);
+ const target=$("snapshot");target.replaceChildren(el("h3","Event "+position+" / "+entry.event),el("p",entry.reason||""),el("strong","Trust: "+entry.health.trust_score+" · "+entry.health.state),el("pre",JSON.stringify(entry,null,2)));
+}
 $("position").oninput=showSnapshot;
+$("replayLaunch").onclick=()=>action($("replayLaunch"),$("replayResult"),async()=>{const r=await api("replay/"+$("scenario").value,{method:"POST"});report($("replayResult"),r.recovery_verified?"Recovery verified":"Recovery not verified",r)});
 init().catch(e=>$("status").textContent=e.message);
