@@ -69,3 +69,26 @@ def test_replay_calls_laboratory(monkeypatch):
     response = client.post("/api/replay/wrong_port", headers={"X-OpsHive-Token": webapp.session_token})
     assert response.status_code == 200
     assert response.json()["scenario"] == "wrong_port"
+
+
+def test_cross_origin_status_denied():
+    assert client.get("/api/status", headers={"Origin": "https://example.org"}).status_code == 403
+
+
+def test_cross_site_status_denied():
+    assert client.get("/api/status", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+
+
+def test_same_origin_status_allowed():
+    assert client.get("/api/status", headers={"Origin": "http://testserver"}).status_code == 200
+
+
+def test_security_headers():
+    response = client.get("/")
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Cache-Control"] == "no-store"
+    assert "script-src 'self'" in response.headers["Content-Security-Policy"]
+
+
+def test_wrong_token_denied():
+    assert client.post("/api/replay/wrong_port", headers={"X-OpsHive-Token": "wrong"}).status_code == 403
