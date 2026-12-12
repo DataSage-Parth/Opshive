@@ -1,0 +1,125 @@
+"""Local, single-worker OpsHive command center."""
+import asyncio
+import json
+import os
+import secrets
+from pathlib import Path
+from typing import Literal
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+load_dotenv()
+ROOT = Path(__file__).resolve().parent
+app = FastAPI(title="OpsHive", docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/assets", StaticFiles(directory=ROOT / "frontend"), name="assets")
+lock = asyncio.Lock()
+session_token = secrets.token_urlsafe(32)
+
+
+@app.middleware("http")
+async def local_guard(request: Request, call_next):
+    if request.url.hostname not in {"localhost", "127.0.0.1", "::1", "testserver"}:
+        return __import__("starlette.responses", fromlist=["JSONResponse"]).JSONResponse({"detail": "Local access only"}, status_code=403)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+
+def authorize(request):
+    if request.headers.get("X-OpsHive-Token") != session_token:
+        raise HTTPException(403, "Invalid session token")
+
+
+class Incident(BaseModel):
+    incident: str = Field(min_length=1, max_length=4000)
+    mode: Literal["baseline", "memory", "adaptive"] = "adaptive"
+
+
+@app.get("/")
+def home():
+    return FileResponse(ROOT / "frontend" / "index.html")
+
+
+@app.get("/api/status")
+def status():
+    return {"token": session_token, "live_ready": all(os.getenv(k) for k in
+            ("GEMINI_API_KEY", "GEMINI_MODEL", "MEKO_API_KEY", "MEKO_MCP_URL", "MEKO_DATAPACK_ID")),
+            "scope": "local laboratory"}
+
+
+@app.get("/api/benchmarks")
+def benchmarks():
+    reports = {}
+    for name in ("policy_comparison", "adversarial_results"):
+        path = ROOT / "benchmarks" / (name + ".json")
+        if path.exists():
+            reports[name] = json.loads(path.read_text(encoding="utf-8-sig"))
+    return reports
+
+
+@app.get("/api/challenges")
+def challenges():
+    from laboratory.adversarial_arena import get_challenges
+    return [{"id": i, "name": c["name"]} for i, c in enumerate(get_challenges())]
+
+
+@app.post("/api/challenges/{index}")
+async def challenge(index: int, request: Request):
+    authorize(request)
+    from laboratory.adversarial_arena import get_challenges, run_challenge
+    cases = get_challenges()
+    if not 0 <= index < len(cases):
+        raise HTTPException(404, "Unknown challenge")
+    if lock.locked():
+        raise HTTPException(409, "Another operation is running")
+    async with lock:
+        return await asyncio.to_thread(run_challenge, cases[index])
+
+
+@app.post("/api/incidents")
+async def incident(data: Incident, request: Request):
+    authorize(request)
+    if not status()["live_ready"]:
+        raise HTTPException(503, "Configure local API credentials first")
+    if not data.incident.strip():
+        raise HTTPException(422, "Incident cannot be blank")
+    if lock.locked():
+        raise HTTPException(409, "Another operation is running")
+    async with lock:
+        try:
+            from agents.orchestrator import process_incident
+            result = await process_incident(data.incident, mode=data.mode, evidence_source="unverified")
+            return {k: result[k] for k in ("run_id", "route", "decision", "metrics", "execution_trace", "memory_error")} | {
+                "diagnosis": result["diagnosis"]["diagnosis"]["response"],
+                "resolution": result["resolution"]["response"],
+                "verification": result["verification"]["response"]}
+        except Exception:
+            raise HTTPException(502, "Incident analysis failed; inspect provider configuration") from None
+
+
+@app.get("/api/memories")
+def memories(request: Request):
+    authorize(request)
+    from services.memory_immune import MemoryImmuneSystem
+    from services.knowledge_time_machine import KnowledgeTimeMachine
+    pack = os.getenv("MEKO_DATAPACK_ID")
+    if not pack:
+        return {"memories": [], "tracked_memories": 0}
+    return KnowledgeTimeMachine(MemoryImmuneSystem(pack)).get_datapack_overview()
+
+
+@app.get("/api/memories/{memory_id}")
+def timeline(memory_id: str, request: Request):
+    authorize(request)
+    from services.memory_immune import MemoryImmuneSystem
+    from services.knowledge_time_machine import KnowledgeTimeMachine
+    pack = os.getenv("MEKO_DATAPACK_ID")
+    if not pack:
+        raise HTTPException(404, "No configured datapack")
+    return KnowledgeTimeMachine(MemoryImmuneSystem(pack)).get_timeline(memory_id)
