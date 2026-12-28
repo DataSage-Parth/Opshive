@@ -1,4 +1,5 @@
 """Optional post-decision writes. Never authorize a repair from a trace."""
+import base64
 import json
 import os
 import re
@@ -46,7 +47,38 @@ async def capture(report, conversation_id, *, agent="opshive_router", pack=None,
             status["conversation"] = "saved, search skipped"
     except Exception:
         status["conversation"] = "failed or unsupported"
+    evidence = recovery_evidence(report)
+    if evidence:
+        try:
+            raw = json.dumps(evidence, sort_keys=True).encode("utf-8")
+            saved = await native.invoke(catalog, "artifact_put", agent_id=agent, **scope,
+                                        content_type="application/json",
+                                        filename="opshive-" + evidence["run_id"] + ".json",
+                                        content_base64=base64.b64encode(raw).decode("ascii"))
+            status["artifact"] = "saved" if saved.get("content_hash") else "unconfirmed"
+        except Exception:
+            status["artifact"] = "failed or unsupported"
     return status
+
+
+def recovery_evidence(report):
+    from agents.adaptive_router import RUNBOOKS, matches_evidence
+    scenario = report.get("scenario")
+    family = {"wrong_port": "REDIS-PORT", "service_stopped": "REDIS-STOPPED"}.get(scenario)
+    before, after = report.get("before", {}), report.get("after", {})
+    if not (family and report["route"] in ("VERIFY", "RECALL")
+            and report.get("repair_executed") is True and report.get("recovery_verified") is True
+            and not report.get("repair_error") and before.get("application_connected") is False
+            and matches_evidence(RUNBOOKS[family]["required_evidence"], before)
+            and matches_evidence({"application_connected": True, "service_running": True,
+                                  "port_matches": True, "service": "redis"}, after)
+            and re.fullmatch(r"[a-f0-9-]{32,36}", report["run_id"])):
+        return None
+    fields = ("service_running", "port_matches", "application_connected")
+    return {"run_id": report["run_id"], "scenario": scenario, "route": report["route"],
+            "runbook": family + "-01", "lab": "local TCP simulator",
+            "before": {key: before[key] for key in fields},
+            "after": {key: after[key] for key in fields}}
 
 
 async def capture_analysis(result):
