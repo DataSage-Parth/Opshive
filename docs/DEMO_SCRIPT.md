@@ -1,18 +1,18 @@
 # OpsHive · 4:30 demo
 
-**Before recording** — Start one local worker. Open Overview, the audit report and the Meko portal in separate tabs. Hide browser account details, API keys and terminals. Record a real save and both reader checks during your first successful live run to conserve quota. If using that footage later, label it “Recorded Meko run”. Never resave the fixtures for a retake.
+**Before recording** — Open Overview, Decision audit and the Meko portal in separate tabs. Use the existing handoff screenshots or recorded video. Crop out browser tabs, private IDs, keys and unrelated data. Label evidence “Recorded Meko retrieval · local TCP lab”. Do not repeat the saves or searches for a retake.
 
 ## 0:00–0:25 · The incident
 
-**Show** the Overview. Click **Explain a decision**.
+**Show** Overview → Recorded Meko handoffs. Point to the port fix in both columns.
 
-**Say** “An app can’t connect to Redis. The closest past incident says restart the service. Before anyone acts, the on-call engineer has two questions. Was Redis actually down? And which piece of evidence made the agent choose a fix? OpsHive puts both answers in one place.”
+**Say** “The same error, twice. The same fix ranks first, twice. It worked the first time, so now it has a better track record too. Would you let an agent repeat it? Here’s the evidence that changed its decision.”
 
 ## 0:25–1:05 · Challenge the obvious answer
 
 **Show** case 01 in Decision audit. Scroll to the two memory rows and pause. Keep both similarities visible.
 
-**Say** “This first case is a recorded synthetic exercise. That 0.99 match says Redis stopped. But the service answered a ping. Restarting it would leave the app pointing at the wrong port. The 0.60 match explains that mismatch. Each row names its writer and its local trust score. Both start at 0.5 because neither has a previous outcome here. The probe breaks the tie.”
+**Say** “This first case is a recorded synthetic exercise. That 0.99 match says Redis stopped. But the service answered a ping. Restarting it would leave the app pointing at the wrong port. The 0.60 match explains that mismatch. Each row names its writer and its local trust score. Both start at 0.5 because neither has a previous outcome here. The probe rules out the higher match.”
 
 ## 1:05–1:40 · Verify recovery
 
@@ -28,11 +28,11 @@
 
 ## 2:10–3:15 · Pass the fix between agents
 
-**Show** the Replay laboratory. Play the recorded real Meko handoff, or use **Save two verified fixes to Meko** once on a fresh demo pack. Choose **Incorrect application port** and **Verify handoff via Meko**. Show the run ID, returned writer, eight checks and recovery. Cut to **Stopped service** and the second result. Trim waits and mark any time cuts.
+**Show** the recorded writer confirmation for both fixes. Cut to the wrong-port reader screenshot. Highlight the eight checks, zero Gemini calls and verified recovery. Switch to the stopped-service decision trace, then show its before and after probes.
 
-**Say only if verified** “Agent A verifies both approved repairs and saves their IDs in Meko. Agent B starts a separate conversation and searches using symptoms from fresh probes. Look at the writer and memory identity. The original marker and verified status survived the trip, and the local policy independently selected this record. Only then could the second agent reuse the fix. The reader made zero Gemini calls. Meko retrieval still used quota.”
+**Say** “Here we used Meko with two agents. The verifier saved two tested fixes, each with a conversation turn and a recovery artifact. The router searched in a fresh conversation. The first time, it checked the writer, memory identity and verification details, then corrected the port without calling Gemini.
 
-**If either check fails**, show the failed indicator. Explain why the repair was withheld. Do not describe that case as a successful transfer.
+“Now watch what happens on the next alert. The port fix has higher similarity and higher trust. But the application is already trying the right port. The service itself is down. OpsHive rejects the leading match and starts the local service instead. Look at the port before and after. It stays the same. The application reconnects.”
 
 ## 3:15–3:55 · Follow the decision
 
@@ -50,4 +50,4 @@
 
 ## Provider outage fallback
 
-Keep the same timings. Use labeled footage from a previously verified run if available. Otherwise at 2:10 choose **Simulate offline** for each fault. Keep the simulation label on screen. Say “The provider is unavailable. This demonstrates the handoff checks using fixture memory and real local probes. Cloud retrieval remains unverified.” At 3:15 show the candidate trace and downloaded offline audit only. Omit all claims about actual cloud saves or measured cost. End at 4:30 and verify the exported duration is strictly under five minutes.
+Keep the same timings. At 2:10 show the two saved runs in Overview and the cropped source screenshots. At 3:15 use the wrong-port capture confirmation if the portal is unavailable, followed by the local audit report. Describe only what is visible. If you choose **Simulate offline**, label it as a simulation and keep it separate from the recorded Meko results. End at 4:30 and verify the export is under five minutes.

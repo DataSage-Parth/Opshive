@@ -8,6 +8,19 @@ OpsHive helps on-call engineers and support leads inspect how an agent chose a f
 
 [Official brief](https://www.hackerearth.com/lp/challenges/contextcon#themes) · [Decision audit](docs/AUDIT_REPORT.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Meko verification guide](docs/NATIVE_MEKO.md)
 
+## The fix that worked last time ranked first again
+
+In two live Meko searches, the same memory ranked first. Only the first fault needed it. Open **Overview → Recorded Meko handoffs** to compare both decisions without spending quota.
+
+| Local TCP fault | Port fix similarity | Start-service similarity | Action | Result |
+|---|---:|---:|---|---|
+| Wrong port | **0.9360** | 0.9276 | Correct the application port | Connected |
+| Stopped service | **0.9350** | 0.9313 | Start the lab service | Connected |
+
+In the second incident the port fix also had higher local trust, 0.6667 versus 0.5000. But both ports already matched. The service did not respond, so OpsHive rejected the higher-ranked fix. After the service started, the app connected on the same port.
+
+[Recorded observations](benchmarks/recorded_handoffs.json) are transcribed from two UI runs with live Meko retrieval and a local Redis-like TCP simulator. The table shows the two approved candidates, rounded to four decimals. These examples are separate from the 12 offline development cases.
+
 ## Explain one decision in a minute
 
 Open **Decision audit → 01 · Misleading high similarity**. This is a recorded synthetic run. Choose **Rerun in the offline arena** to repeat it on fresh sockets.
@@ -92,7 +105,7 @@ flowchart TD
 | `artifact_put` | Optional. Stores a small JSON report only after a verified lab repair. Includes the run ID and before/after booleans. Excludes ports, prompts and credentials. |
 | `track_token_usage` | Optional. Links complete model-returned counts and model version to a confirmed message. No estimate is substituted. Local recall sends no token observation. |
 
-The last three tools run only with capture enabled and compatible discovered schemas. Failed writes are shown separately from repair results. Native self-learning is unimplemented. Live discovery and one context search succeeded. Cross-agent memory retrieval, optional writes and portal trace visibility still need live verification. [Integration details and limits](docs/NATIVE_MEKO.md)
+The last three tools run only with capture enabled and compatible discovered schemas. Failed writes are shown separately from repair results. Native self-learning is unimplemented. Live discovery, a context search and both cross-agent recoveries succeeded. The writer reported saved turns and artifacts for both fixes. Live model usage reporting and independent portal inspection remain unverified. [Integration details and limits](docs/NATIVE_MEKO.md)
 
 ## Reproduce the evidence
 
