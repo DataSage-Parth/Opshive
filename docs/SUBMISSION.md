@@ -24,7 +24,7 @@ Judges can inspect twelve recorded decisions, rerun a case against fresh local T
 
 Meko is the shared context layer for live investigations. A verifier agent can save a lab-tested fix in a dedicated datapack. A separate router agent searches from a new conversation. Before reuse, OpsHive checks the returned memory ID, writer, original verification metadata, local trust policy and current evidence.
 
-Optional native capture links a decision summary to a conversation and stores sanitized recovery evidence as a JSON artifact. When Gemini reports complete usage, OpsHive can attach the measured counts to the saved turn. The separate context search probe checks source availability. The submitted offline audit uses synthetic memories. The integration has been exercised with a mock MCP server and awaits account-level verification.
+Optional native capture links a decision summary to a conversation and stores sanitized recovery evidence as a JSON artifact. When Gemini reports complete usage, OpsHive can attach the measured counts to the saved turn. The separate context search probe checks source availability. The submitted offline audit uses synthetic memories. We confirmed live tool discovery and one context search. The cross-agent recovery flow has been tested with a mock MCP server and awaits live verification.
 
 ## Links to complete before submission
 

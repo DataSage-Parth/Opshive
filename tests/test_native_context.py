@@ -57,3 +57,34 @@ def test_type_mismatch_rejected():
     with pytest.raises(ValidationError):
         scoped_arguments({"properties": {"datapack_id": {"type": "integer"}}},
                          {"datapack_id": "pack"})
+
+
+def test_nested_context_counts_matches_without_disclosing_contents():
+    result = context_summary({
+        "agent_hint": "private", "match_quality": "mid", "token_savings": {},
+        "results": {
+            "memory": [{"memory": "private"}, {"memory": "another"}],
+            "knowledge_base": {"status": "ok", "results": []},
+            "conversation": {"hits": [{"message": "private"}], "thread": [1, 2, 3]},
+        },
+    })
+    assert result == {"match_quality": "mid", "sources": {
+        "memory": {"count": 2, "status": "returned"},
+        "knowledge_base": {"count": 0, "status": "ok"},
+        "conversation": {"count": 1, "status": "returned"},
+    }}
+
+
+def test_failed_missing_and_unsearched_buckets_do_not_imply_zero():
+    sources = context_summary({"results": {
+        "memory": None, "knowledge_base": {"status": "failed"},
+        "conversation": {"thread": []},
+    }})["sources"]
+    assert sources["knowledge_base"]["status"] == "failed"
+    assert all(source["count"] is None for source in sources.values())
+
+
+@pytest.mark.parametrize("results", [None, [], "unexpected", {"memory": {"results": "invalid"}}])
+def test_unknown_results_do_not_fall_back_to_unrelated_top_level_fields(results):
+    sources = context_summary({"results": results, "memory": []})["sources"]
+    assert sources["memory"] == {"count": None, "status": "unrecognized"}

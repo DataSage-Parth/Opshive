@@ -92,7 +92,7 @@ flowchart TD
 | `artifact_put` | Optional. Stores a small JSON report only after a verified lab repair. Includes the run ID and before/after booleans. Excludes ports, prompts and credentials. |
 | `track_token_usage` | Optional. Links complete model-returned counts and model version to a confirmed message. No estimate is substituted. Local recall sends no token observation. |
 
-The last three tools run only with capture enabled and compatible discovered schemas. Failed writes are shown separately from repair results. Native self-learning is unimplemented. Meko Cloud round trips, account permissions and UI trace visibility still need verification with the entrant's account. [Integration details and limits](docs/NATIVE_MEKO.md)
+The last three tools run only with capture enabled and compatible discovered schemas. Failed writes are shown separately from repair results. Native self-learning is unimplemented. Live discovery and one context search succeeded. Cross-agent memory retrieval, optional writes and portal trace visibility still need live verification. [Integration details and limits](docs/NATIVE_MEKO.md)
 
 ## Reproduce the evidence
 

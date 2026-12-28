@@ -4,7 +4,11 @@ The local audit is reproducible without keys. A green offline run says nothing a
 
 ## What has been checked
 
-The locked Python SDK was exercised with an in-process MCP test server. It served tool schemas, nested JSON responses, two memory writes, two independent searches, turns and artifacts. These are contract fixtures. Live discovery and the live context probe both stopped before the network because this workspace lacked Meko configuration. No cloud handoff or token upload was observed. The paired benchmark and native self-learning verification were deferred.
+The locked Python SDK was exercised with an in-process MCP test server. It served tool schemas, nested JSON responses, two memory writes, two independent searches, turns and artifacts. These are contract fixtures. The entrant's Windows run discovered all 11 tools requested by the probe. One live `context_search` returned `match_quality=mid` in 5.731 seconds with `repair_authorized=false`. This is one request, not a latency benchmark. It confirms the search call completed. The cloud handoff, captured turns, artifacts and token uploads still need verification.
+
+The original probe printed only top-level field names and a summary. It missed the nested `results` structure, so all three source counts for that run are unknown. They cannot be recovered from that summary. The updated parser handles [nested source buckets](https://github.com/yugabyte/meko/blob/073f3bb88f9d5321cc33baf302eb79e0045c0c16/src/meko/internal/wire/wire.go), counts conversation hits separately from surrounding thread messages, and accepts legacy flat responses. Tests use synthetic payloads. No additional cloud search was performed to test the change.
+
+The handoff uses `memory_search` independently. Proceed directly to the two-agent check if the probe already ran. The paired benchmark and native self-learning verification were deferred.
 
 Tool and field references come from the [Meko MCP reference](https://docs.mekodata.ai/reference/mcp-server/) and [Meko server source](https://github.com/yugabyte/meko/tree/073f3bb88f9d5321cc33baf302eb79e0045c0c16/src/meko/internal/mcp). The deployment's advertised schemas determine which additional writes can proceed. Unknown required fields or an absent scope stop the call. No unsupported fallback names are tried.
 

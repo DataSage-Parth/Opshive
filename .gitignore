@@ -21,3 +21,7 @@ benchmarks/live_results/
 /aftercompile/
 
 datasets/feedback.jsonl
+
+# Local Meko diagnostics
+/meko_discovery.txt
+/meko_live.txt

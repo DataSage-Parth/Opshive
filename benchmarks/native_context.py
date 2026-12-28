@@ -43,20 +43,29 @@ def scoped_arguments(schema, values):
     return args
 
 
+def _source_summary(bucket):
+    # Conversation threads supply context around hits, not additional matches.
+    status = None
+    hits = bucket
+    if isinstance(bucket, dict):
+        status = bucket.get("status")
+        hits = next((bucket[key] for key in ("hits", "results", "memories", "chunks", "documents", "items")
+                     if isinstance(bucket.get(key), list)), None)
+    count = len(hits) if isinstance(hits, list) else None
+    if not isinstance(status, str) or not status:
+        status = "returned" if count is not None else "unrecognized"
+    return {"count": count, "status": status}
+
+
 def context_summary(result):
     if not isinstance(result, dict):
         raise ValueError("Unexpected context response")
-    summary = {}
-    for name in ("memory", "knowledge_base", "conversation"):
-        bucket = result.get(name)
-        if isinstance(bucket, list):
-            summary[name] = {"count": len(bucket), "status": "returned"}
-        elif isinstance(bucket, dict):
-            hits = bucket.get("results")
-            summary[name] = {"count": len(hits) if isinstance(hits, list) else None,
-                             "status": bucket.get("status", "unspecified")}
-        else:
-            summary[name] = {"count": None, "status": "unrecognized"}
+    # Meko wraps the source buckets in results. Also accept older flat replies.
+    buckets = result.get("results", result)
+    if not isinstance(buckets, dict):
+        buckets = {}
+    summary = {name: _source_summary(buckets.get(name))
+               for name in ("memory", "knowledge_base", "conversation")}
     return {"sources": summary, "match_quality": result.get("match_quality")}
 
 

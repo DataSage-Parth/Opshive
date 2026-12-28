@@ -24,7 +24,11 @@ async def test_mcp_wire_roundtrip(monkeypatch, tmp_path):
 
     @server.tool()
     def context_search(query: str, conversation_id: str, datapack_id: str) -> dict:
-        return {"memory": {"results": []}}
+        return {"result": json.dumps({
+            "agent_hint": "fixture", "match_quality": "mid", "token_savings": {},
+            "results": {"memory": [{"id": "mock"}], "knowledge_base": [],
+                        "conversation": {"hits": [], "thread": []}},
+        })}
 
     @server.tool()
     def memory_add(text: str, metadata: str, conversation_id: str, agent_id: str, datapack_id: str) -> dict:
@@ -61,7 +65,12 @@ async def test_mcp_wire_roundtrip(monkeypatch, tmp_path):
     monkeypatch.setattr(handoff, "RECEIPTS", tmp_path)
     monkeypatch.setattr(handoff, "MemoryImmuneSystem", partial(MemoryImmuneSystem, db_path=tmp_path / "test.db"))
     async with app.router.lifespan_context(app):
-        assert (await experiment("synthetic"))["repair_authorized"] is False
+        probe = await experiment("synthetic")
+        assert probe["repair_authorized"] is False
+        assert probe["summary"]["sources"]["memory"]["count"] == 1
+        assert probe["summary"]["sources"]["conversation"]["count"] == 0
+        assert probe["summary"]["match_quality"] == "mid"
+        assert probe["response_fields"] == ["agent_hint", "match_quality", "results", "token_savings"]
         assert (await handoff.seed())["stored"] == 2
         for case in handoff.CASES:
             result = await handoff.replay(case, live=True)
