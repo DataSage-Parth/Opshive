@@ -17,9 +17,24 @@ These observations come from the displayed UI. The second reader screenshots sho
 
 The original probe printed only top-level field names and a summary. It missed the nested `results` structure, so all three source counts for that run are unknown. They cannot be recovered from that summary. The updated parser handles [nested source buckets](https://github.com/yugabyte/meko/blob/073f3bb88f9d5321cc33baf302eb79e0045c0c16/src/meko/internal/wire/wire.go), counts conversation hits separately from surrounding thread messages, and accepts legacy flat responses. Tests use synthetic payloads. No additional cloud search was performed to test the change.
 
-The handoff uses `memory_search` independently. Proceed directly to the two-agent check if the probe already ran. The paired benchmark and native self-learning verification were deferred.
+The handoff uses `memory_search` independently. Proceed directly to the two-agent check if the probe already ran. The [paired benchmark](../benchmarks/LIVE_EVALUATION.md) and native self-learning commands have offline tests. Neither has been run live for the results above.
 
 Tool and field references come from the [Meko MCP reference](https://docs.mekodata.ai/reference/mcp-server/) and [Meko server source](https://github.com/yugabyte/meko/tree/073f3bb88f9d5321cc33baf302eb79e0045c0c16/src/meko/internal/mcp). The deployment's advertised schemas determine which additional writes can proceed. Unknown required fields or an absent scope stop the call. No unsupported fallback names are tried.
+
+## Optional self-learning checks
+
+These commands use the regular synthetic pack in `MEKO_DATAPACK_ID`. Meko tracks `context_search` for these checks. The two `memory_search` handoffs in the separate demo pack do not establish an improvement here. OpsHive's local trust updates are separate.
+
+- Run `python -m benchmarks.self_learning` to preview the operation offline. No keys are needed.
+- With owner or maintainer access, `python -m benchmarks.self_learning --live` discovers schemas and requests status for the last 14 days. Only recognized aggregate counts and action labels are printed. An unrecognized response leaves the counts unknown.
+- Only after a relevant change has indexed in the same pack, select a synthetic weak search in Meko. Verify write access and free search quota first. Choose **one** of the commands below and replace its placeholder locally. The first saves a new test prompt and replays it. The second replays an existing prompt. Both consume search quota.
+
+```powershell
+python -m benchmarks.self_learning --live --log-id <synthetic-search-log-uuid>
+python -m benchmarks.self_learning --live --test-prompt-id <saved-test-prompt-uuid>
+```
+
+Each invocation attempts one replay. If a timeout occurs, inspect the latest run in Meko before any retry. OpsHive confirms a new improvement only for `improved` with both `indexing` and `nothing_added_since_last_run` explicitly false. This compares one search. It never authorizes a repair or proves a change in resolution quality. See the [Meko tool reference](https://docs.mekodata.ai/reference/mcp-server/#self-learning-tools).
 
 ## Smallest live check
 

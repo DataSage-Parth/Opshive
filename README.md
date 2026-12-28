@@ -104,8 +104,10 @@ flowchart TD
 | `conversation_add_message` | Optional. Saves a run ID, incident category, retrieved IDs, reasons, route and outcome. User text and model responses are omitted from the saved summary. |
 | `artifact_put` | Optional. Stores a small JSON report only after a verified lab repair. Includes the run ID and before/after booleans. Excludes ports, prompts and credentials. |
 | `track_token_usage` | Optional. Links complete model-returned counts and model version to a confirmed message. No estimate is substituted. Local recall sends no token observation. |
+| `selflearning_status` | Optional CLI read of 14 days of context search activity. Shows recognized aggregate counts and suggested actions only. |
+| `selflearning_verify` | Optional CLI replay of one explicitly selected synthetic search or saved test prompt after context changes. No automated retries or repair permissions. |
 
-The last three tools run only with capture enabled and compatible discovered schemas. Failed writes are shown separately from repair results. Native self-learning is unimplemented. Live discovery, a context search and both cross-agent recoveries succeeded. The writer reported saved turns and artifacts for both fixes. Live model usage reporting and independent portal inspection remain unverified. [Integration details and limits](docs/NATIVE_MEKO.md)
+Conversation turns, artifacts and usage writes require capture to be enabled and compatible discovered schemas. Failed writes are shown separately from repair results. The self-learning commands are tested with mocks only. Live discovery, a context search and both cross-agent recoveries succeeded. The writer reported saved turns and artifacts for both fixes. Live model usage reporting and independent portal inspection remain unverified. [Integration details and limits](docs/NATIVE_MEKO.md)
 
 ## Reproduce the evidence
 
@@ -114,10 +116,11 @@ python -m pytest tests -q
 python -m laboratory.adversarial_arena
 python -m benchmarks.compare_policies
 python -m benchmarks.audit
-python -m benchmarks.live_compare --cases 1
+python -m benchmarks.live_compare --check
+python -m benchmarks.self_learning
 ```
 
-The arena regenerates the [12 traces](benchmarks/adversarial_results.json) and [audit report](docs/AUDIT_REPORT.md). The last command prints a plan only. Tests use dummy credentials, mocked providers and an in-process MCP server. No real service calls are required.
+The arena regenerates the [12 traces](benchmarks/adversarial_results.json) and [audit report](docs/AUDIT_REPORT.md). The last two commands check local benchmark readiness and preview the status request offline. Tests use dummy credentials, mocked providers and an in-process MCP server. No real service calls are required.
 
 | Automatic recall decision | Similarity-first | OpsHive |
 |---|---:|---:|
