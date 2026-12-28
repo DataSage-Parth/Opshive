@@ -9,6 +9,7 @@ from pathlib import Path
 from agents.adaptive_router import RUNBOOKS, choose_route, matches_evidence
 from laboratory.redis_lab import RedisLab
 from services import native
+from services.capture import capture
 from services.decision_trace import explain
 from services.immune_integration import filter_retrieved_memories, record_repair_outcome
 from services.meko_client import memory_rows
@@ -75,6 +76,7 @@ async def seed():
         output.write("{}")
     cid = await conversation(catalog, pack, WRITER)
     receipts = {}
+    captures = {}
     for case, fixture in fixtures.items():
         result = await native.invoke(catalog, "memory_add", text=fixture["text"],
                                      metadata=json.dumps(fixture["metadata"]), conversation_id=cid,
@@ -87,7 +89,13 @@ async def seed():
             raise ValueError("Missing or duplicate identity")
         receipts[case] = dict(id=mid, metadata=fixture["metadata"], conversation_id=cid)
         path.write_text(json.dumps(receipts), encoding="utf-8")
-    return {"writer": WRITER, "stored": len(receipts), "cases": list(receipts)}
+        writer_report = {"run_id": fixture["metadata"]["handoff_id"], "scenario": case,
+                         "route": "VERIFY", "reason": "Local runbook verified by PONG",
+                         "repair_executed": True, "recovery_verified": True,
+                         "before": fixture["before"], "after": fixture["after"],
+                         "decision_trace": [{"memory_id": mid, "status": "stored", "reason": "Verified fix"}]}
+        captures[case] = await capture(writer_report, cid, agent=WRITER, pack=pack, catalog=catalog)
+    return {"writer": WRITER, "stored": len(receipts), "cases": list(receipts), "native": captures}
 
 
 def verify_reader(lab, case, receipt, rows, immune, run_id):
@@ -146,6 +154,8 @@ async def replay(case, *, live=False):
             with tempfile.TemporaryDirectory() as directory:
                 immune = MemoryImmuneSystem("offline", Path(directory) / "test.db")
                 report = verify_reader(lab, case, receipt, rows, immune, run_id)
+    if live:
+        report["native"] = await capture(report, cid, pack=pack, catalog=catalog)
     report["source"] = "Meko" if live else "Offline simulation"
     report["elapsed_seconds"] = round(time.perf_counter() - start, 3)
     return report

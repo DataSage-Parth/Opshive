@@ -36,6 +36,8 @@ async def main():
         try:
             result = await process_incident(incident)
 
+            from services.capture import capture_analysis
+            print("Meko capture", await capture_analysis(result))
             save_metrics(result)
 
             print("\n" + "=" * 60)

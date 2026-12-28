@@ -102,7 +102,9 @@ async def incident(data: Incident, request: Request):
         try:
             from agents.orchestrator import process_incident
             result = await process_incident(data.incident, mode=data.mode, evidence_source="unverified")
-            return {k: result[k] for k in ("run_id", "route", "decision", "decision_trace", "metrics", "execution_trace", "memory_error")} | {
+            from services.capture import capture_analysis
+            result["native"] = await capture_analysis(result)
+            return {k: result[k] for k in ("run_id", "native", "route", "decision", "decision_trace", "metrics", "execution_trace", "memory_error")} | {
                 "diagnosis": result["diagnosis"]["diagnosis"]["response"],
                 "resolution": result["resolution"]["response"],
                 "verification": result["verification"]["response"]}

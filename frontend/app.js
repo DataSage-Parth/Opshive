@@ -16,6 +16,7 @@ function report(target,title,data){
   if(value===undefined)continue;const t=el("div","","tile");t.append(el("span",label),el("strong",value));metrics.append(t);
  }
  a.append(metrics);
+ if(data.native)a.append(el("p","Meko capture · "+Object.entries(data.native).map(([k,v])=>k+" "+v).join(" / ")));
  if(data.checks){
   a.append(el("h3",data.source+" · "+data.writer+" → "+data.reader),el("p","Expected memory "+data.memory_id));
   const checks=el("div","","checks");
@@ -81,7 +82,7 @@ for(const [id,operation] of [["simulate","offline"],["seed","seed"],["reuse","li
  $(id).onclick=()=>action($(id),$("replayResult"),async()=>{
   const r=await api("handoff/"+operation+"?scenario="+$("scenario").value,{method:"POST"});
   if(operation==="seed"){
-   $("replayResult").replaceChildren(el("h2",r.writer+" saved "+r.stored+" verified fixes. Run the reader next."));
+   $("replayResult").replaceChildren(el("h2",r.writer+" saved "+r.stored+" verified fixes. Run the reader next."),el("pre",JSON.stringify(r.native,null,2)));
   }else report($("replayResult"),r.source+" / "+(r.recovery_verified?"Recovery verified":"Recovery not verified"),r);
   $("replayResult").scrollIntoView({block:"start"});
  });
