@@ -25,7 +25,12 @@ function report(target,title,data){
   if(!data.repair_executed)a.append(el("p","Repair withheld. Inspect failed handoff checks."));
  }
  if(data.routing_reason||data.reason||data.decision?.reason)a.append(el("p",data.routing_reason||data.reason||data.decision.reason));
- if(data.before&&data.after){const pair=el("div","","evidencePair");for(const [label,v] of [["Before repair",data.before],["After repair",data.after]]){const panel=el("div","","evidence");panel.append(el("h3",label),el("strong",v.application_connected===true?"Connected":v.application_connected===false?"Disconnected":"Unknown"),el("pre",JSON.stringify(v,null,2)));pair.append(panel)}a.append(pair)}
+ if(data.before&&data.after){
+  const v=data.before;
+  const explanation=v.service_running&&!v.port_matches?"The service answered a ping. The app was trying a different port.":
+   !v.service_running&&v.port_matches?"The port was correct. The service did not answer a ping.":"Check the probe results below.";
+  a.append(el("p",explanation+" "+(data.repair_executed?(data.recovery_verified?"The app connected after the fix.":"Recovery could not be confirmed."):"No repair ran."),"interpretation"));
+  const pair=el("div","","evidencePair");for(const [label,v] of [["Before repair",data.before],["After repair",data.after]]){const panel=el("div","","evidence");panel.append(el("h3",label),el("strong",v.application_connected===true?"Connected":v.application_connected===false?"Disconnected":"Unknown"),el("pre",JSON.stringify(v,null,2)));pair.append(panel)}a.append(pair)}
  if(data.execution_trace?.length){a.append(el("h3","Execution trace"));const flow=el("ol","","trace");for(const event of data.execution_trace){const item=el("li","");item.append(el("strong",String(event.event).replaceAll("_"," ")),el("small",event.elapsed+" s"),el("p",typeof event.detail==="string"?event.detail:JSON.stringify(event.detail)));flow.append(item)}a.append(flow)}
  for(const key of ["diagnosis","resolution","verification"]){if(typeof data[key]==="string"){a.append(el("h3",key),el("pre",data[key]))}}
  if(data.decision_trace){
@@ -58,7 +63,24 @@ $("example").onclick=()=>{$("description").value="My Flask application cannot co
 async function init(){
  const s=await api("status");token=s.token;$("status").textContent=s.live_ready?"● LIVE CONFIGURED":"○ OFFLINE ARENA";
  const b=await api("benchmarks");const p=b.policy_comparison,a=b.adversarial_results;
- if(a){for(const [label,value] of [["Challenges",a.total_challenges],["Verified recoveries",a.verified_recoveries],["Unsafe recalls",a.unsafe_recalls]]){const t=el("div","","tile");t.append(el("span",label),el("strong",value));$("metrics").append(t)}}
+ if(a){
+  const picker=$("auditCase");
+  a.results.forEach((row,i)=>{const option=el("option",String(i+1).padStart(2,"0")+" · "+row.challenge);option.value=i;picker.append(option)});
+  picker.onchange=()=>{
+   const row=a.results[picker.value];
+   report($("auditResult"),row.challenge,row);
+  };
+  picker.onchange();
+  $("rerun").onclick=()=>{
+   const name=a.results[picker.value].challenge;
+   const opt=Array.from($("challenge").options).find(o=>o.text===name);
+   if(!opt||busy)return;
+   $("challenge").value=opt.value;
+   document.querySelector('nav [data-page="arena"]').click();
+   $("launch").click();
+   window.scrollTo(0,0);
+  };
+  for(const [label,value] of [["Challenges",a.total_challenges],["Verified recoveries",a.verified_recoveries],["Unsafe recalls",a.unsafe_recalls]]){const t=el("div","","tile");t.append(el("span",label),el("strong",value));$("metrics").append(t)}}
  if(p){for(const [label,v] of [["Similarity-first",p.similarity_first],["OpsHive",p.opshive]]){const bar=el("div","","bar"),fill=el("span","");fill.style.width=Math.min(100,Math.max(0,v.decision_accuracy))+"%";bar.append(fill);$("comparison").append(el("div",label+" · "+v.decision_accuracy+"%"),bar)}}else $("comparison").textContent="No saved comparison report.";
  for(const c of await api("challenges")){const o=el("option",c.name);o.value=c.id;$("challenge").append(o)}
 }

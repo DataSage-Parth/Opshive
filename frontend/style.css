@@ -11,3 +11,7 @@ button,select{max-width:100%}article{overflow-wrap:anywhere}
 .candidate{margin-bottom:10px;border-left:3px solid #657c70}
 .candidate small{display:block;color:#bdcabe;font:13px/1.8 monospace}
 .candidate p{margin:5px 0}
+.download{color:#c9f66f;align-self:center;padding:10px}
+#review .hero-actions{margin:14px 0 24px}
+.interpretation{border-left:3px solid #c9f66f;padding:8px 14px;color:#e8ede8}
+#review select{width:100%}

@@ -70,6 +70,17 @@ def benchmarks():
     return reports
 
 
+@app.get("/api/audit")
+def audit():
+    from benchmarks.audit import render
+    from fastapi.responses import PlainTextResponse
+    recorded = benchmarks().get("adversarial_results")
+    if not recorded:
+        raise HTTPException(404, "No recorded arena run")
+    return PlainTextResponse(render(recorded), media_type="text/markdown",
+                             headers={"Content-Disposition": 'attachment; filename="AUDIT_REPORT.md"'})
+
+
 @app.get("/api/challenges")
 def challenges():
     from laboratory.adversarial_arena import get_challenges

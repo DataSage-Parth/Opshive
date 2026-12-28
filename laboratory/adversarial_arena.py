@@ -386,6 +386,9 @@ def run_arena():
     )
 
     print("\n" + "=" * 60)
+    from benchmarks.audit import OUTPUT, SOURCE, render
+    if REPORT_FILE == SOURCE:
+        OUTPUT.write_text(render(report), encoding="utf-8")
     print("ARENA SUMMARY")
     print("=" * 60)
 
