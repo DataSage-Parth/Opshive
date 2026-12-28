@@ -8,3 +8,6 @@ body{background:var(--bg);grid-template-columns:234px minmax(0,1fr);font-size:14
 .checks span{font:13px monospace;border:1px solid currentColor;padding:6px 9px;border-radius:6px}
 .ok{color:#c9f66f}.fail{color:#ffada7}
 button,select{max-width:100%}article{overflow-wrap:anywhere}
+.candidate{margin-bottom:10px;border-left:3px solid #657c70}
+.candidate small{display:block;color:#bdcabe;font:13px/1.8 monospace}
+.candidate p{margin:5px 0}

@@ -9,6 +9,7 @@ from agents.verification_agent import verify_resolution
 from agents.adaptive_router import choose_route
 
 from services import meko_client
+from services.decision_trace import explain
 
 from services.meko_client import (
     create_conversation,
@@ -253,7 +254,10 @@ async def process_incident(
 
     trusted = select_memories(usable_memories)
 
-    context = build_memory_context(trusted)
+    context_ids = []
+    context = build_memory_context(trusted, included_ids=context_ids)
+    decision_trace = explain(raw_memories, {"accepted": accepted_memories, "rejected": quarantined},
+                             decision, context_ids=context_ids if route != "RECALL" else ())
 
     if (
         mode == "adaptive"
@@ -441,6 +445,7 @@ async def process_incident(
         "mode": mode,
         "route": route,
         "decision": decision,
+        "decision_trace": decision_trace,
         "triage": triage,
         "diagnosis": diagnosis,
         "resolution": resolution,

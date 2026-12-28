@@ -27,8 +27,20 @@ function report(target,title,data){
  if(data.before&&data.after){const pair=el("div","","evidencePair");for(const [label,v] of [["Before repair",data.before],["After repair",data.after]]){const panel=el("div","","evidence");panel.append(el("h3",label),el("strong",v.application_connected===true?"Connected":v.application_connected===false?"Disconnected":"Unknown"),el("pre",JSON.stringify(v,null,2)));pair.append(panel)}a.append(pair)}
  if(data.execution_trace?.length){a.append(el("h3","Execution trace"));const flow=el("ol","","trace");for(const event of data.execution_trace){const item=el("li","");item.append(el("strong",String(event.event).replaceAll("_"," ")),el("small",event.elapsed+" s"),el("p",typeof event.detail==="string"?event.detail:JSON.stringify(event.detail)));flow.append(item)}a.append(flow)}
  for(const key of ["diagnosis","resolution","verification"]){if(typeof data[key]==="string"){a.append(el("h3",key),el("pre",data[key]))}}
+ if(data.decision_trace){
+  a.append(el("h3","Decision trace"));
+  if(!data.decision_trace.length)a.append(el("p","No memory candidates returned."));
+  for(const m of data.decision_trace){
+   const panel=el("div","","evidence candidate");
+   const state=m.status==="used"?"ok":["rejected","withheld"].includes(m.status)?"fail":"";
+   panel.append(el("strong",m.status.toUpperCase()+" · "+(m.reference??"Unknown reference"),state),
+    el("p",m.reason),el("small","Writer "+(m.writer??"unknown")+" · Trust "+(m.trust_score??"unknown")+" · Similarity "+m.similarity),
+    el("small","Memory "+(m.memory_id??"missing ID")));
+   a.append(panel);
+  }
+ }
  const evaluations=data.memory_evaluations??data.decision?.memory_evaluations??[];
- if(evaluations.length){a.append(el("h3","Memory applicability"));for(const evaluation of evaluations){const panel=el("div","","evidence");panel.append(el("strong",String(evaluation.status??"Evaluated").toUpperCase()),el("p",evaluation.reason??"No reason recorded"),el("small",evaluation.memory_id??""));a.append(panel)}}
+ if(!data.decision_trace&&evaluations.length){a.append(el("h3","Memory applicability"));for(const evaluation of evaluations){const panel=el("div","","evidence");panel.append(el("strong",String(evaluation.status??"Evaluated").toUpperCase()),el("p",evaluation.reason??"No reason recorded"),el("small",evaluation.memory_id??""));a.append(panel)}}
  if(data.immune_outcome)a.append(el("p","Reliability update: "+(data.immune_outcome.recorded?data.immune_outcome.event:data.immune_outcome.reason)));
  const details=el("details","");details.append(el("summary","Inspect raw evidence and routing data"),el("pre",JSON.stringify(data,null,2)));a.append(details);target.append(a)
 }

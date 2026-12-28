@@ -173,6 +173,7 @@ async def replay_incident(scenario):
                 timezone.utc
             ).isoformat(),
             "scenario": scenario,
+            "decision_trace": result.get("decision_trace", []),
             "datapack_id": datapack_id,
             "route": route,
             "memory_id": decision.get(

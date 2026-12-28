@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from agents.adaptive_router import choose_route
 from laboratory.redis_lab import RedisLab
+from services.decision_trace import explain
 from services.memory_immune import MemoryImmuneSystem
 from services.immune_integration import filter_retrieved_memories
 
@@ -30,6 +31,7 @@ def make_memory(
 ):
     return {
         "id": memory_id or incident_id,
+        "agent_id": "arena_fixture",
         "memory": f"Historical solution for {incident_id}",
         "raw_similarity_score": score,
         "metadata": {
@@ -283,6 +285,9 @@ def run_challenge(challenge):
 
             return {
                 "challenge": challenge["name"],
+                "decision_trace": explain(challenge["memories"], filtered, decision),
+                "evidence_source": challenge.get("evidence_source", "sandbox"),
+                "conflicting_evidence": bool(challenge.get("conflicting")),
                 "scenario": scenario,
                 "passed": passed,
                 "expected_route": expected_route,

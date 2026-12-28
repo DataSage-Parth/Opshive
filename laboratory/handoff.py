@@ -9,6 +9,7 @@ from pathlib import Path
 from agents.adaptive_router import RUNBOOKS, choose_route, matches_evidence
 from laboratory.redis_lab import RedisLab
 from services import native
+from services.decision_trace import explain
 from services.immune_integration import filter_retrieved_memories, record_repair_outcome
 from services.meko_client import memory_rows
 from services.memory_immune import MemoryImmuneSystem
@@ -114,6 +115,7 @@ def verify_reader(lab, case, receipt, rows, immune, run_id):
     after = lab.probe()
     outcome = record_repair_outcome(immune, decision, before, after, execute, run_id=run_id)
     return {"run_id": run_id, "scenario": case, "writer": WRITER, "reader": READER,
+            "decision_trace": explain(rows, filtered, decision, withheld=not execute),
             "checks": checks, "memory_id": receipt["id"], "route": decision["route"],
             "reason": decision["reason"], "memory_evaluations": decision["memory_evaluations"],
             "repair_executed": execute, "recovery_verified": execute and after["application_connected"] is True,
