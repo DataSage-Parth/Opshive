@@ -1,31 +1,38 @@
-# Native Meko integration experiment
+# Verify the Meko integration
 
-## Stage 1: capability and retrieval validation
+The local audit is reproducible without keys. A green offline run says nothing about the cloud account's schemas, indexing delay, permissions or remaining quota.
 
-From the repository root, with the existing virtual environment:
+## What has been checked
 
-```powershell
-python -m pytest tests/ -q
-python -m benchmarks.native_context
-python -m benchmarks.native_context --discover
-python -m benchmarks.native_context --live
-```
+The locked Python SDK was exercised with an in-process MCP test server. It served tool schemas, nested JSON responses, two memory writes, two independent searches, turns and artifacts. These are contract fixtures. Live discovery and the live context probe both stopped before the network because this workspace lacked Meko configuration. No cloud handoff or token upload was observed. The paired benchmark and native self-learning verification were deferred.
 
-The default command is offline. Discovery initializes an MCP session and lists tool schemas without intentionally searching or writing memories. The live command creates one synthetic conversation container and performs one context_search against the configured datapack. Use the dedicated synthetic datapack only. No Gemini generation or automatic repair occurs. Provider-side accounting may still apply.
+Tool and field references come from the [Meko MCP reference](https://docs.mekodata.ai/reference/mcp-server/) and [Meko server source](https://github.com/yugabyte/meko/tree/073f3bb88f9d5321cc33baf302eb79e0045c0c16/src/meko/internal/mcp). The deployment's advertised schemas determine which additional writes can proceed. Unknown required fields or an absent scope stop the call. No unsupported fallback names are tried.
 
-The printed live summary reports recognized source counts, response field names, match quality and measured latency. Unknown fields are not treated as empty sources. A successful call does not prove relevance or recovery correctness.
+## Smallest live check
 
-## Competition evidence plan
+Follow the [setup](../README.md#verify-a-handoff-through-meko) with rotated credentials. The two packs must be separate. Only synthetic data belongs in either pack.
 
-1. Validate live schemas and source response shapes.
-2. Add explicit synthetic conversation capture and decision rationale, with stable message seeds.
-3. Record actual model token usage, not estimated or fabricated observations.
-4. Publish sanitized, independently verified laboratory recovery artifacts.
-5. Demonstrate retrieval by a distinct agent and compare first-time and repeated incidents.
-6. Evaluate native self-learning using observed weak searches and real context improvements.
+| Action | Expected tool calls, excluding session setup and schema listing |
+|---|---|
+| Discover | No writes or searches |
+| Live probe | One conversation creation, one context search on the regular synthetic pack |
+| Save two fixes | One writer conversation, two memory adds to the empty demo pack |
+| Verify both faults | Two reader conversations, two memory searches in the demo pack |
+| Optional capture for all four successful repairs | Four saved turns, up to four artifacts, no token observations on these model-free paths |
 
-No stage after stage 1 is claimed implemented by this experiment. The existing memory policy and allowlisted repair gates remain unchanged. Keep live evaluation data separate from training fixtures and avoid sending secrets or personal data.
+Saved turns may also trigger provider-side extraction. Inspect lifetime quotas before running. The regular replay and incident desk have separate costs. Skip them when proving the handoff. Never run the 20-row dataset loader in the handoff pack.
 
-Official reference: https://docs.mekodata.ai/reference/mcp-server/
+## Acceptance checklist
 
-Meko Cloud free-tier search and conversation allowances are lifetime limits; verify remaining quota before expanding the experiment.
+- Inspect the discovered schemas locally. Confirm tool availability, explicit datapack scope, and write permission. The probe prints bucket counts and elapsed time. Unrecognized buckets remain unknown.
+- Agent A is `opshive_lab_verifier`. A new memory must return one unique ADD identity. Verify the UI shows two confirmed saves. An UPDATE, ambiguous response or interrupted write cannot count as new evidence.
+- Agent B is `opshive_router`. Its search query comes from a fresh probe and contains neither a runbook ID nor the expected memory ID. Check both scenarios separately. The trace must identify the same memory, writer, marker, active lifecycle, synthetic source, verified status and expected reference. The policy must independently select it. Both connections must change from failed to working.
+- With capture on, check the returned conversation and artifact statuses. Match the displayed run ID to the saved turn and the JSON artifact in Meko. A failed upload does not invalidate a real TCP recovery but cannot be presented as artifact evidence.
+- A model-free recovery should produce no usage entries. For a separately authorized Gemini analysis, compare reported counts against the provider response. An incomplete measurement stays incomplete.
+
+## If something fails
+
+- Missing or malformed metadata is never filled from the receipt. A missing writer, mismatched identity, duplicate hit or absent exact match blocks the handoff. Inspect the failing indicators. Do not lower the threshold or replace data from the provider.
+- A local receipt in the ignored `benchmarks/live_results/` directory reserves the operation before the first write. If interrupted, reconcile it against the pack before any new attempt. Never blindly delete it or retry an uncertain write.
+- If indexing is delayed, wait before a second search. Stop after two attempts. Use **Simulate offline** and the recorded audit if quota or connectivity fails. Label them as offline.
+- Keep provider errors, private identifiers and configuration out of the recording. Share only sanitized evidence.
