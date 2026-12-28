@@ -19,3 +19,5 @@ benchmarks/live_results/
 
 # Local audit output may contain sensitive evidence
 /aftercompile/
+
+datasets/feedback.jsonl
