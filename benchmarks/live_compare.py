@@ -99,13 +99,67 @@ async def execute(rows, plan, datapack_id, output, process):
     return records
 
 
+def preflight(datapack_id):
+    """Inspect local configuration only. A checkpoint cannot prove cloud state."""
+    from datasets.seed_meko import load_seeds, load_checkpoint
+    missing = [k for k in ("GEMINI_API_KEY", "GEMINI_MODEL", "MEKO_MCP_URL", "MEKO_API_KEY")
+               if not os.getenv(k, "").strip() or os.getenv(k) == "dummy"]
+    try:
+        pack = str(uuid.UUID(datapack_id or ""))
+    except ValueError:
+        pack = None
+        missing.append("MEKO_DATAPACK_ID")
+    demo = os.getenv("MEKO_DEMO_DATAPACK_ID", "").strip()
+    try:
+        separate = not demo or str(uuid.UUID(demo)) != pack
+    except ValueError:
+        separate = False
+    confirmed = verified = 0
+    checkpoint = "unavailable"
+    if pack:
+        try:
+            seeds = load_seeds()
+            _, entries = load_checkpoint(pack, seeds)
+            states = [entries.get(row["incident_id"], {}).get("status") for row in seeds]
+            verified = states.count("verified_retrieval")
+            confirmed = verified + states.count("stored")
+            checkpoint = ("pending" if "pending" in states else "complete" if confirmed == len(seeds)
+                          else "partial" if entries else "unavailable")
+        except (ValueError, RuntimeError, OSError, KeyError, TypeError, AttributeError):
+            checkpoint = "invalid"
+    return {"missing_or_invalid_settings": missing, "demo_pack_conflict": not separate,
+            "seed_checkpoint": checkpoint, "confirmed_seeds": confirmed,
+            "verified_seeds": verified, "provider_quota_checked": False,
+            "external_calls": 0}
+
+
+def paired_results(records):
+    """Only compare incidents that completed in every mode without retrieval errors."""
+    by_case = {}
+    for row in records:
+        by_case.setdefault(row["incident_id"], []).append(row)
+    complete = []
+    for group in by_case.values():
+        if (len(group) == len(MODES) and {r["mode"] for r in group} == set(MODES)
+                and all(r["status"] == "completed" and not r.get("memory_error") for r in group)):
+            complete.extend(group)
+    return {"paired_cases": len(complete) // len(MODES),
+            "excluded_cases": len(by_case) - len(complete) // len(MODES),
+            "by_mode": summarize(complete) if complete else {},
+            "quality_review": "pending"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=int, default=1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-agent-calls", type=int, default=12)
-    parser.add_argument("--datapack-id")
-    parser.add_argument("--live", action="store_true")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--datapack-id")
+    scope.add_argument("--configured-pack", action="store_true", help="Use the regular MEKO_DATAPACK_ID")
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--check", action="store_true", help="Local configuration and seed check, no API calls")
+    operation.add_argument("--live", action="store_true")
     args = parser.parse_args()
     if args.cases < 1 or args.max_agent_calls < args.cases * 12:
         parser.error("Budget must cover up to 12 agent invocations per case.")
@@ -114,12 +168,26 @@ def main():
     rows = json.loads(raw.decode("utf-8-sig"))
     plan = build_plan(rows, args.cases, args.seed)
     print(json.dumps({"plan": plan, "maximum_agent_invocations": args.cases * 12}, indent=2))
-    if not args.live:
+    if not args.live and not args.check:
         print("Dry run: no API requests.")
         return
-    if not args.datapack_id:
-        parser.error("--datapack-id is required with --live")
-    os.environ["MEKO_DATAPACK_ID"] = str(uuid.UUID(args.datapack_id))
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+    if args.live and not (args.configured_pack or args.datapack_id):
+        parser.error("Choose --configured-pack or --datapack-id for live execution")
+    target = args.datapack_id or os.getenv("MEKO_DATAPACK_ID")
+    check = preflight(target)
+    print(json.dumps(check, indent=2))
+    if args.check:
+        return
+    if check["missing_or_invalid_settings"] or check["demo_pack_conflict"]:
+        parser.error("Fix the listed settings and keep the demo pack separate")
+    if check["seed_checkpoint"] in {"invalid", "pending", "partial"}:
+        parser.error("Reconcile the local seed checkpoint before benchmarking")
+    if args.configured_pack and check["seed_checkpoint"] != "complete":
+        parser.error("No full seed checkpoint. Verify the 20 seeds independently before using --datapack-id.")
+    args.datapack_id = str(uuid.UUID(target))
+    os.environ["MEKO_DATAPACK_ID"] = args.datapack_id
     from agents.orchestrator import process_incident
     run = ROOT / "benchmarks" / "live_results" / str(uuid.uuid4())
     run.mkdir(parents=True)
@@ -132,7 +200,9 @@ def main():
     records = asyncio.run(execute(rows, plan, args.datapack_id, run / "records.jsonl", process_incident))
     summary = summarize(records)
     (run / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(json.dumps(summary, indent=2))
+    paired = paired_results(records)
+    (run / "paired.json").write_text(json.dumps(paired, indent=2), encoding="utf-8")
+    print(json.dumps(paired, indent=2))
     print("Results:", run)
     if len(records) != len(plan) * len(MODES) or any(r["status"] != "completed" or r.get("memory_error") for r in records):
         raise SystemExit(1)

@@ -50,3 +50,49 @@ def test_execution_stops_on_error(tmp_path):
     records = asyncio.run(execute(ROWS, build_plan(ROWS, 2, 42), "test", tmp_path / "records.jsonl", process))
     assert len(records) == 1
     assert records[0]["status"] == "error"
+
+
+def test_preflight_only_exposes_counts(monkeypatch, tmp_path):
+    from benchmarks.live_compare import preflight
+    from datasets import seed_meko
+    pack = "00000000-0000-4000-8000-000000000001"
+    checkpoint = tmp_path / "checkpoint.json"
+    monkeypatch.setattr(seed_meko, "CHECKPOINT", checkpoint)
+    for key in ("GEMINI_API_KEY", "GEMINI_MODEL", "MEKO_MCP_URL", "MEKO_API_KEY"):
+        monkeypatch.setenv(key, "private-setting")
+    assert preflight(pack)["seed_checkpoint"] == "unavailable"
+    entries = {r["incident_id"]: {"status": "verified_retrieval", "fingerprint": seed_meko.fingerprint(r)}
+               for r in seed_meko.load_seeds()}
+    checkpoint.write_text(json.dumps({pack: entries}), encoding="utf-8")
+    result = preflight(pack)
+    assert result["external_calls"] == 0 and not result["provider_quota_checked"]
+    assert result["confirmed_seeds"] == result["verified_seeds"] == 20
+    assert result["seed_checkpoint"] == "complete"
+    assert pack not in str(result) and "private-setting" not in str(result)
+    monkeypatch.setenv("MEKO_DEMO_DATAPACK_ID", pack)
+    assert preflight(pack)["demo_pack_conflict"]
+
+
+def test_check_never_starts_live_execution(monkeypatch, capsys):
+    import sys
+    from benchmarks import live_compare
+    monkeypatch.setattr(sys, "argv", ["live_compare", "--check"])
+    monkeypatch.setattr(live_compare, "execute", lambda *a: (_ for _ in ()).throw(AssertionError()))
+    live_compare.main()
+    assert '"external_calls": 0' in capsys.readouterr().out
+
+
+def test_paired_report_excludes_partial_and_degraded_cases():
+    from benchmarks.live_compare import paired_results
+    def record(case, mode):
+        return {"incident_id": case, "mode": mode, "status": "completed", "wall_seconds": 2,
+                "metrics": {"llm_calls": 4, "total_tokens": 10}, "diagnosis": "private"}
+    complete = [record("ok", m) for m in MODES]
+    partial = [record("partial", "baseline")]
+    degraded = [record("failed", m) for m in MODES]
+    degraded[1]["memory_error"] = "failure"
+    assert paired_results(partial + degraded)["by_mode"] == {}
+    result = paired_results(complete + partial + degraded)
+    assert result["paired_cases"] == 1 and result["excluded_cases"] == 2
+    assert result["by_mode"]["adaptive"]["reported_tokens"] == 10
+    assert "private" not in str(result)
