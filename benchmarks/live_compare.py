@@ -58,7 +58,8 @@ def summarize(records):
             "errors": len(rows) - len(ok),
             "memory_errors": sum(bool(r.get("memory_error")) for r in ok),
             "reported_agent_calls": sum(m["llm_calls"] for m in metrics),
-            "reported_tokens": sum(m["total_tokens"] for m in metrics),
+            "reported_tokens": (sum(m["total_tokens"] for m in metrics)
+                                if metrics and all(m.get("total_tokens") is not None for m in metrics) else None),
             "mean_wall_seconds": round(sum(r["wall_seconds"] for r in ok) / len(ok), 3) if ok else None,
             "quality_review": "pending"
         }

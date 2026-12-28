@@ -203,7 +203,7 @@ async def replay_incident(scenario):
         }
 
         from services.capture import capture
-        report["native"] = await capture(report, result.get("diagnosis", {}).get("conversation_id"))
+        report["native"] = await capture(report, result.get("diagnosis", {}).get("conversation_id"), analysis=result)
         save_replay(report)
 
         print("\n" + "=" * 60)

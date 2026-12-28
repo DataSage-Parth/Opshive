@@ -78,3 +78,36 @@ async def test_only_verified_and_sanitized_artifact(sink, report, healthy, error
         data = base64.b64decode(args["content_base64"]).decode()
         assert "secret" not in data and "1234" not in data
         assert json.loads(data)["after"]["application_connected"] is True
+
+
+@pytest.mark.asyncio
+async def test_usage_is_per_model_call_and_never_estimated(sink, report):
+    catalog, mock = sink
+    catalog["track_token_usage"] = schema("message_id", "name", "model", "input_tokens",
+                                          "output_tokens", "total_tokens")
+    model = dict(llm_called=True, reported_model="returned-model", input_tokens=5,
+                 output_tokens=7, total_tokens=17)
+    report.update(triage={**model, "llm_called": False}, diagnosis={"diagnosis": model},
+                  resolution={**model, "total_tokens": None}, verification={**model, "input_tokens": True})
+    result = await capture(report, "cid", pack="pack", catalog=catalog)
+    assert result["usage"] == "1 sent, 2 incomplete"
+    assert mock.await_count == 2
+    name, args = mock.await_args.args
+    assert name == "track_token_usage"
+    assert args == dict(message_id="m", conversation_id="cid", datapack_id="pack", name="diagnosis",
+                        model="returned-model", input_tokens=5, output_tokens=7, total_tokens=17)
+
+
+@pytest.mark.asyncio
+async def test_no_token_submission_on_recall(sink, report):
+    catalog, mock = sink
+    report["route"] = "RECALL"
+    assert (await capture(report, "cid", pack="pack", catalog=catalog))["usage"] == "0 sent, 0 incomplete"
+    assert mock.await_count == 1
+
+
+def test_missing_counts_remain_unknown():
+    from benchmarks.live_compare import summarize
+    result = summarize([dict(mode="adaptive", status="completed", wall_seconds=1,
+                             metrics={"llm_calls": 2, "total_tokens": None})])
+    assert result["adaptive"]["reported_tokens"] is None

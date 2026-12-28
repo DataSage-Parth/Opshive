@@ -8,14 +8,14 @@ async def schemas():
         return await discover(session)
 
 
-def arguments(catalog, name, **values):
+def arguments(catalog, name, /, **values):
     schema = catalog.get(name)
     if not schema or not values.keys() <= schema.get("properties", {}).keys():
         raise ValueError("Incompatible Meko schema for " + name)
     return scoped_arguments(schema, values)
 
 
-async def invoke(catalog, name, **values):
+async def invoke(catalog, name, /, **values):
     args = arguments(catalog, name, **values)
     result = await meko_client.call_tool(name, args)
     if not isinstance(result, dict) or result.get("error"):

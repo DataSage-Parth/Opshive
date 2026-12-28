@@ -28,6 +28,7 @@ def generate_response(prompt):
     return {
         "response": response.text,
         "model": model,
+        "reported_model": getattr(response, "model_version", None),
         "input_tokens": (
             usage.prompt_token_count if usage else None
         ),

@@ -24,7 +24,7 @@ def summary(report):
     }
 
 
-async def capture(report, conversation_id, *, agent="opshive_router", pack=None, catalog=None):
+async def capture(report, conversation_id, *, agent="opshive_router", pack=None, catalog=None, analysis=None):
     if os.getenv("OPSHIVE_CAPTURE") != "1":
         return {"conversation": "disabled"}
     if not conversation_id:
@@ -47,6 +47,8 @@ async def capture(report, conversation_id, *, agent="opshive_router", pack=None,
             status["conversation"] = "saved, search skipped"
     except Exception:
         status["conversation"] = "failed or unsupported"
+    if status["conversation"].startswith("saved"):
+        status["usage"] = await track_usage(analysis or report, catalog, scope, data["message_id"])
     evidence = recovery_evidence(report)
     if evidence:
         try:
@@ -83,3 +85,27 @@ def recovery_evidence(report):
 
 async def capture_analysis(result):
     return await capture(result, result["diagnosis"].get("conversation_id"))
+
+
+async def track_usage(result, catalog, scope, message_id):
+    fields = ("input_tokens", "output_tokens", "total_tokens")
+    sent = missing = 0
+    for name in ("triage", "diagnosis", "resolution", "verification"):
+        run = result.get(name, {})
+        if name == "diagnosis":
+            run = run.get("diagnosis", {})
+        if run.get("llm_called") is not True:
+            continue
+        counts = {k: run.get(k) for k in fields}
+        if not run.get("reported_model") or any(type(v) is not int or v < 0 for v in counts.values()):
+            missing += 1
+            continue
+        try:
+            response = await native.invoke(catalog, "track_token_usage", **scope, message_id=message_id,
+                                           name=name, model=run["reported_model"], **counts)
+            if not response or response.get("success") is False:
+                return f"{sent} sent, next unconfirmed"
+            sent += 1
+        except Exception:
+            return f"{sent} sent, failed or unsupported"
+    return f"{sent} sent, {missing} incomplete"

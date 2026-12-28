@@ -13,7 +13,7 @@ function report(target,title,data){
  const a=el("article","");a.append(el("h2",title));
  const metrics=el("div","","tiles");
  for(const [label,value] of [["Route",data.route??data.actual_route],["Gemini calls",data.metrics?.llm_calls],["Tokens",data.metrics?.total_tokens],["Recovery",typeof data.recovery_verified==="boolean"?(data.recovery_verified?"Verified":"Not verified"):undefined]]){
-  if(value===undefined)continue;const t=el("div","","tile");t.append(el("span",label),el("strong",value));metrics.append(t);
+  if(value===undefined)continue;const t=el("div","","tile");t.append(el("span",label),el("strong",value??"Unreported"));metrics.append(t);
  }
  a.append(metrics);
  if(data.native)a.append(el("p","Meko capture · "+Object.entries(data.native).map(([k,v])=>k+" "+v).join(" / ")));

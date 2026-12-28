@@ -429,10 +429,8 @@ async def process_incident(
         for run in runs
     )
 
-    total_tokens = sum(
-        run.get("total_tokens") or 0
-        for run in runs
-    )
+    reported = [run.get("total_tokens") for run in runs if run.get("llm_called")]
+    total_tokens = sum(reported) if all(type(n) is int and n >= 0 for n in reported) else None
 
     record(
         "execution_completed",
