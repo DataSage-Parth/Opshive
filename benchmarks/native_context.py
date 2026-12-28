@@ -4,22 +4,30 @@ import asyncio
 import json
 import time
 
-TOOLS = ("context_search", "conversation_add_message", "track_token_usage",
+TOOLS = ("conversation_create", "memory_add", "memory_search",
+         "context_search", "conversation_add_message", "track_token_usage",
          "artifact_put", "knowledgebase_search", "selflearning_status",
          "selflearning_verify", "conversation_get")
 
 
 async def discover(session):
+    from mcp import types
     schemas = {}
+    seen = set()
     cursor = None
-    while True:
-        page = await session.list_tools(**({"cursor": cursor} if cursor else {}))
+    for _ in range(20):
+        params = types.PaginatedRequestParams(cursor=cursor) if cursor else None
+        page = await session.list_tools(params=params)
         for tool in page.tools:
             if tool.name in TOOLS:
                 schemas[tool.name] = tool.input_schema
         cursor = getattr(page, "next_cursor", None)
         if not cursor:
             return schemas
+        if cursor in seen:
+            break
+        seen.add(cursor)
+    raise RuntimeError("Meko discovery pagination did not terminate")
 
 
 def scoped_arguments(schema, values):
@@ -30,6 +38,8 @@ def scoped_arguments(schema, values):
     missing = set(schema.get("required", [])) - args.keys()
     if missing:
         raise ValueError("Unsupported required fields: " + ", ".join(sorted(missing)))
+    from jsonschema import validate
+    validate(instance=args, schema=schema)
     return args
 
 
@@ -59,15 +69,20 @@ async def probe():
 
 async def experiment(query):
     from services import meko_client as client
+    if not client.DATAPACK_ID:
+        raise RuntimeError("Configure MEKO_DATAPACK_ID for the live probe")
     schemas = await probe()
     schema = schemas.get("context_search")
     if not schema:
         raise RuntimeError("context_search unavailable")
+    required = {"query", "datapack_id", "conversation_id"}
+    if not required.issubset(schema.get("properties", {})):
+        raise RuntimeError("Incompatible context_search schema")
     conversation = await client.create_conversation("opshive_context_reviewer", "Synthetic context evaluation")
     args = scoped_arguments(schema, {
         "query": query, "conversation_id": conversation,
         "agent_id": "opshive_context_reviewer", "datapack_id": client.DATAPACK_ID,
-        "limit": 5, "force_source": "auto"
+        "limit": 5
     })
     start = time.perf_counter()
     result = await client.call_tool("context_search", args)
@@ -93,4 +108,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        raise SystemExit(f"{type(error).__name__}: check Meko configuration, tool availability and quota.") from None

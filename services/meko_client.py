@@ -9,11 +9,13 @@ from mcp.client.streamable_http import streamable_http_client
 
 load_dotenv()
 
-DATAPACK_ID = os.environ["MEKO_DATAPACK_ID"]
+DATAPACK_ID = os.getenv("MEKO_DATAPACK_ID", "").strip()
 
 
 @asynccontextmanager
 async def meko_session():
+    if not all(os.getenv(name, "").strip() for name in ("MEKO_MCP_URL", "MEKO_API_KEY")):
+        raise RuntimeError("Configure MEKO_MCP_URL and MEKO_API_KEY")
     headers = {
         "Authorization": f"Bearer {os.environ['MEKO_API_KEY']}",
         "User-Agent": "meko-mcp-installer/1.0"
@@ -43,7 +45,7 @@ def parse_response(data):
 
     if isinstance(data, dict):
         if data.get("error"):
-            raise RuntimeError(json.dumps(data))
+            raise RuntimeError("Meko reported a tool error")
 
         if set(data.keys()) == {"result"}:
             return parse_response(data["result"])
@@ -52,6 +54,8 @@ def parse_response(data):
 
 
 async def call_tool(name, arguments):
+    if not arguments.get("datapack_id"):
+        raise ValueError("Explicit Meko datapack required")
     async with meko_session() as session:
         result = await session.call_tool(
             name,
@@ -61,7 +65,7 @@ async def call_tool(name, arguments):
         data = result.model_dump(by_alias=True)
 
         if data.get("isError") or data.get("is_error"):
-            raise RuntimeError(json.dumps(data, default=str))
+            raise RuntimeError("Meko tool call failed")
 
         structured = data.get("structuredContent")
 
@@ -102,7 +106,7 @@ async def create_conversation(agent_id, title):
             return conversation_id
 
     raise RuntimeError(
-        f"Conversation ID not found: {result}"
+        "Conversation ID not found"
     )
 
 
