@@ -15,3 +15,10 @@ button,select{max-width:100%}article{overflow-wrap:anywhere}
 #review .hero-actions{margin:14px 0 24px}
 .interpretation{border-left:3px solid #c9f66f;padding:8px 14px;color:#e8ede8}
 #review select{width:100%}
+#recordedHandoffs h2{margin:10px 0 0}
+#handoffCases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+#handoffCases h3{margin:0}
+#handoffCases p{margin:8px 0;min-height:3.3em}
+#handoffCases .rankRow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;border-top:1px solid #344139;padding:14px 0;font:13px monospace}
+.rankRow small{flex-basis:100%;font:12px/1.6 monospace;color:#bdcabe}
+#handoffCases .evidence>strong{display:block;border-top:1px solid #344139;padding-top:12px;font-size:14px}

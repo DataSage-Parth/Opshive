@@ -66,7 +66,7 @@ def status():
 @app.get("/api/benchmarks")
 def benchmarks():
     reports = {}
-    for name in ("policy_comparison", "adversarial_results"):
+    for name in ("policy_comparison", "adversarial_results", "recorded_handoffs"):
         path = ROOT / "benchmarks" / (name + ".json")
         if path.exists():
             reports[name] = json.loads(path.read_text(encoding="utf-8-sig"))

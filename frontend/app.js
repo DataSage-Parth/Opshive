@@ -41,7 +41,7 @@ function report(target,title,data){
    const panel=el("div","","evidence candidate");
    const state=m.status==="used"?"ok":["rejected","withheld"].includes(m.status)?"fail":"";
    panel.append(el("strong",m.status.toUpperCase()+" · "+(m.reference??"Unknown reference"),state),
-    el("p",m.reason),el("small","Writer "+(m.writer??"unknown")+" · Trust "+(m.trust_score??"unknown")+" · Similarity "+m.similarity),
+    el("p",m.reason),el("small","Writer "+(m.writer??"unknown")+" · Trust "+(m.trust_score??"unknown")+" · Similarity "+(Number.isFinite(m.similarity)?m.similarity.toFixed(4):"unknown")),
     el("small","Memory "+(m.memory_id??"missing ID")));
    a.append(panel);
   }
@@ -61,11 +61,34 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.query
 document.querySelector("nav button").click();
 document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{document.querySelector('nav button[data-page="'+b.dataset.jump+'"]').click();window.scrollTo(0,0)});
 $("example").onclick=()=>{$("description").value="My Flask application cannot connect to Redis on localhost port 6379. It reports connection refused."; $("description").focus()};
+function showRecordedHandoffs(recording){
+ if(!recording?.runs?.length)return;
+ const cases=$("handoffCases");
+ cases.replaceChildren();
+ for(const [index,run] of recording.runs.entries()){
+  const card=el("div","","evidence");
+  card.append(el("h3",(index+1)+" / "+run.label),el("p",run.evidence));
+  for(const candidate of run.candidates){
+   const row=el("div","","rankRow");
+   row.append(el("strong",candidate.reference),
+    el("span",candidate.decision.toUpperCase(),candidate.decision==="used"?"ok":"fail"),
+    el("small","Similarity "+candidate.similarity.toFixed(4)+" · Trust "+candidate.trust.toFixed(4)));
+   card.append(row);
+  }
+  if(run.before.application_connected===false && run.after.application_connected===true){
+   card.append(el("strong","Disconnected → Connected","ok"));
+  }
+  cases.append(card);
+ }
+ $("handoffSource").textContent=recording.date+" · "+recording.writer+" → "+recording.reader+". "+recording.source;
+ $("recordedHandoffs").hidden=false;
+}
 async function init(){
  const s=await api("status");token=s.token;$("status").textContent=s.live_ready?"● LIVE CONFIGURED":s.handoff_ready?"● MEKO CONFIGURED":"○ OFFLINE ARENA";
  $("captureState").textContent=s.capture_enabled?"Additional Meko conversation and verified artifact writes enabled.":"Additional Meko capture is off.";
 
  const b=await api("benchmarks");const p=b.policy_comparison,a=b.adversarial_results;
+ showRecordedHandoffs(b.recorded_handoffs);
  if(a){
   const picker=$("auditCase");
   a.results.forEach((row,i)=>{const option=el("option",String(i+1).padStart(2,"0")+" · "+row.challenge);option.value=i;picker.append(option)});
