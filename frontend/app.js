@@ -16,6 +16,13 @@ function report(target,title,data){
   if(value===undefined)continue;const t=el("div","","tile");t.append(el("span",label),el("strong",value));metrics.append(t);
  }
  a.append(metrics);
+ if(data.checks){
+  a.append(el("h3",data.source+" · "+data.writer+" → "+data.reader),el("p","Expected memory "+data.memory_id));
+  const checks=el("div","","checks");
+  for(const [key,ok] of Object.entries(data.checks))checks.append(el("span",(ok?"✓ ":"✗ ")+key.replaceAll("_"," "),ok?"ok":"fail"));
+  a.append(checks);
+  if(!data.repair_executed)a.append(el("p","Repair withheld. Inspect failed handoff checks."));
+ }
  if(data.routing_reason||data.reason||data.decision?.reason)a.append(el("p",data.routing_reason||data.reason||data.decision.reason));
  if(data.before&&data.after){const pair=el("div","","evidencePair");for(const [label,v] of [["Before repair",data.before],["After repair",data.after]]){const panel=el("div","","evidence");panel.append(el("h3",label),el("strong",v.application_connected===true?"Connected":v.application_connected===false?"Disconnected":"Unknown"),el("pre",JSON.stringify(v,null,2)));pair.append(panel)}a.append(pair)}
  if(data.execution_trace?.length){a.append(el("h3","Execution trace"));const flow=el("ol","","trace");for(const event of data.execution_trace){const item=el("li","");item.append(el("strong",String(event.event).replaceAll("_"," ")),el("small",event.elapsed+" s"),el("p",typeof event.detail==="string"?event.detail:JSON.stringify(event.detail)));flow.append(item)}a.append(flow)}
@@ -57,3 +64,13 @@ function showSnapshot(){
 $("position").oninput=showSnapshot;
 $("replayLaunch").onclick=()=>action($("replayLaunch"),$("replayResult"),async()=>{const r=await api("replay/"+$("scenario").value,{method:"POST"});report($("replayResult"),r.recovery_verified?"Recovery verified":"Recovery not verified",r)});
 init().catch(e=>$("status").textContent=e.message);
+
+for(const [id,operation] of [["simulate","offline"],["seed","seed"],["reuse","live"]]){
+ $(id).onclick=()=>action($(id),$("replayResult"),async()=>{
+  const r=await api("handoff/"+operation+"?scenario="+$("scenario").value,{method:"POST"});
+  if(operation==="seed"){
+   $("replayResult").replaceChildren(el("h2",r.writer+" saved "+r.stored+" verified fixes. Run the reader next."));
+  }else report($("replayResult"),r.source+" / "+(r.recovery_verified?"Recovery verified":"Recovery not verified"),r);
+  $("replayResult").scrollIntoView({block:"start"});
+ });
+}

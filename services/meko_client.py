@@ -134,7 +134,7 @@ async def search_memory(
     agent_id,
     limit=5
 ):
-    return await call_tool(
+    response = await call_tool(
         "memory_search",
         {
             "query": query,
@@ -144,6 +144,30 @@ async def search_memory(
             "limit": limit
         }
     )
+    return {**response, "results": memory_rows(response)}
+
+
+def memory_rows(response):
+    if not isinstance(response, dict) or not isinstance(response.get("results"), list):
+        raise ValueError("Malformed memory response")
+    rows = []
+    for item in response["results"]:
+        if not isinstance(item, dict):
+            raise ValueError("Malformed memory record")
+        metadata = item.get("metadata")
+        if isinstance(metadata, str):
+            try:
+                metadata = json.loads(metadata)
+            except ValueError:
+                metadata = None
+        if not isinstance(metadata, dict):
+            metadata = {}
+        # A missing field never becomes a trusted reference or verified status.
+        if any(key in metadata and not isinstance(metadata[key], str)
+               for key in ("incident_id", "status", "lifecycle")):
+            metadata = {}
+        rows.append({**item, "metadata": metadata})
+    return rows
 
 
 async def describe_datapack(conversation_id):

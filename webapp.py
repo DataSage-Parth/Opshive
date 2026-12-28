@@ -145,3 +145,30 @@ async def replay(scenario: Literal["wrong_port", "service_stopped"], request: Re
             return await replay_incident(scenario)
         except Exception:
             raise HTTPException(502, "Laboratory replay failed; inspect local configuration") from None
+
+
+@app.post("/api/handoff/{operation}")
+async def handoff(operation: Literal["seed", "offline", "live"], request: Request,
+                  scenario: Literal["wrong_port", "service_stopped"] = "wrong_port"):
+    authorize(request)
+    if lock.locked():
+        raise HTTPException(409, "Another operation is running")
+    async with lock:
+        from laboratory import handoff as demo
+        if operation != "offline":
+            try:
+                demo.demo_pack()
+                if not all(os.getenv(k) for k in ("MEKO_API_KEY", "MEKO_MCP_URL")):
+                    raise ValueError()
+            except (KeyError, ValueError):
+                raise HTTPException(503, "Configure Meko and a separate demo datapack") from None
+        try:
+            if operation == "seed":
+                return await demo.seed()
+            return await demo.replay(scenario, live=operation == "live")
+        except FileExistsError:
+            raise HTTPException(409, "Seed already attempted. Inspect local receipts before retrying.") from None
+        except (FileNotFoundError, KeyError):
+            raise HTTPException(409, "No seed receipt for this scenario") from None
+        except Exception:
+            raise HTTPException(502, "Handoff failed. Check schemas, quota and local receipts.") from None
