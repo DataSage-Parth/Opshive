@@ -16,6 +16,7 @@ function report(target,title,data){
   if(value===undefined)continue;const t=el("div","","tile");t.append(el("span",label),el("strong",value??"Unreported"));metrics.append(t);
  }
  a.append(metrics);
+ if(data.run_id)a.append(el("small","Run "+data.run_id));
  if(data.native)a.append(el("p","Meko capture · "+Object.entries(data.native).map(([k,v])=>k+" "+v).join(" / ")));
  if(data.checks){
   a.append(el("h3",data.source+" · "+data.writer+" → "+data.reader),el("p","Expected memory "+data.memory_id));
@@ -61,7 +62,9 @@ document.querySelector("nav button").click();
 document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{document.querySelector('nav button[data-page="'+b.dataset.jump+'"]').click();window.scrollTo(0,0)});
 $("example").onclick=()=>{$("description").value="My Flask application cannot connect to Redis on localhost port 6379. It reports connection refused."; $("description").focus()};
 async function init(){
- const s=await api("status");token=s.token;$("status").textContent=s.live_ready?"● LIVE CONFIGURED":"○ OFFLINE ARENA";
+ const s=await api("status");token=s.token;$("status").textContent=s.live_ready?"● LIVE CONFIGURED":s.handoff_ready?"● MEKO CONFIGURED":"○ OFFLINE ARENA";
+ $("captureState").textContent=s.capture_enabled?"Additional Meko conversation and verified artifact writes enabled.":"Additional Meko capture is off.";
+
  const b=await api("benchmarks");const p=b.policy_comparison,a=b.adversarial_results;
  if(a){
   const picker=$("auditCase");

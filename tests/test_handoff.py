@@ -103,3 +103,11 @@ def test_incompatible_server_never_writes(provider, monkeypatch):
     monkeypatch.setattr(demo.native, "schemas", no_tools)
     assert post("seed").status_code == 502
     assert not provider.calls
+
+
+def test_readiness_splits_meko_from_gemini(provider, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY")
+    data = webapp.status()
+    assert data["handoff_ready"] and not data["live_ready"] and not data["capture_enabled"]
+    assert post("seed").status_code == 200
+    assert post("live").json()["recovery_verified"]

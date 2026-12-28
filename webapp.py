@@ -57,6 +57,9 @@ def home():
 def status():
     return {"token": session_token, "live_ready": all(os.getenv(k) for k in
             ("GEMINI_API_KEY", "GEMINI_MODEL", "MEKO_API_KEY", "MEKO_MCP_URL", "MEKO_DATAPACK_ID")),
+            "handoff_ready": all(os.getenv(k) for k in
+                ("MEKO_API_KEY", "MEKO_MCP_URL", "MEKO_DATAPACK_ID", "MEKO_DEMO_DATAPACK_ID")),
+            "capture_enabled": os.getenv("OPSHIVE_CAPTURE") == "1",
             "scope": "local laboratory"}
 
 
