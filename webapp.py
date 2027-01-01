@@ -188,3 +188,16 @@ async def handoff(operation: Literal["seed", "offline", "live"], request: Reques
             raise HTTPException(409, "No seed receipt for this scenario") from None
         except Exception:
             raise HTTPException(502, "Handoff failed. Check schemas, quota and local receipts.") from None
+
+
+@app.post("/api/reconstruct")
+async def reconstruct(request: Request):
+    authorize(request)
+    from laboratory.handoff import replay_rankings
+    if lock.locked():
+        raise HTTPException(409, "Another operation is running")
+    async with lock:
+        recording = benchmarks().get("recorded_handoffs")
+        if not recording:
+            raise HTTPException(404, "Recording unavailable")
+        return await asyncio.to_thread(replay_rankings, recording)

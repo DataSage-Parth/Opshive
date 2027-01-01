@@ -159,3 +159,32 @@ async def replay(case, *, live=False):
     report["source"] = "Meko" if live else "Offline simulation"
     report["elapsed_seconds"] = round(time.perf_counter() - start, 3)
     return report
+
+
+def replay_rankings(recording):
+    """Rebuild the two candidate rankings, never the live credentials or receipts."""
+    runs = recording["runs"]
+    if [r["scenario"] for r in runs] != list(CASES):
+        raise ValueError("Unexpected recording")
+    # Local fixtures get fresh identities. No cloud operation or stored receipt.
+    fixtures = {}
+    for case, reference in CASES.items():
+        item = verify_fixture(case)
+        fixtures[reference] = {"id": "offline-" + case, "agent_id": WRITER,
+                               "metadata": item["metadata"], "memory": item["text"]}
+    reports = []
+    with tempfile.TemporaryDirectory() as directory:
+        immune = MemoryImmuneSystem("offline", Path(directory) / "history.db")
+        for run in runs:
+            case = run["scenario"]
+            candidates = run["candidates"]
+            if len(candidates) != 2 or {c["reference"] for c in candidates} != set(fixtures):
+                raise ValueError("Unexpected candidates")
+            rows = [{**fixtures[c["reference"]], "raw_similarity_score": c["similarity"]}
+                    for c in candidates]
+            # Decisions, prior trust and before/after readings are deliberately ignored.
+            with RedisLab(case) as lab:
+                result = verify_reader(lab, case, fixtures[CASES[case]], rows, immune, str(uuid.uuid4()))
+            result["source"] = "Offline reconstruction"
+            reports.append(result)
+    return reports

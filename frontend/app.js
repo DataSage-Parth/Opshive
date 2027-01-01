@@ -61,6 +61,22 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.query
 document.querySelector("nav button").click();
 document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{document.querySelector('nav button[data-page="'+b.dataset.jump+'"]').click();window.scrollTo(0,0)});
 $("example").onclick=()=>{$("description").value="My Flask application cannot connect to Redis on localhost port 6379. It reports connection refused."; $("description").focus()};
+$("jumpToRecord").onclick=()=>$("recordedHandoffs").scrollIntoView({block:"start"});
+$("reconstruct").onclick=()=>action($("reconstruct"),$("reconstruction"),async()=>{
+ const data=await api("reconstruct",{method:"POST"});
+ const target=$("reconstruction");
+ target.replaceChildren(el("h3","Offline reconstruction · fresh probes"));
+ const picker=el("select","");
+ picker.setAttribute("aria-label","Reconstructed incident");
+ data.forEach((run,i)=>{
+  const item=el("option",(i+1)+" / "+(run.scenario==="wrong_port"?"Incorrect application port":"Stopped service")+" · "+(run.recovery_verified?"Connected":"Recovery unverified"));
+  item.value=i;picker.append(item);
+ });
+ const detail=el("div","");
+ target.append(picker,detail);
+ picker.onchange=()=>report(detail,"Local simulation",data[picker.value]);
+ picker.value="1";picker.onchange();target.scrollIntoView({block:"start"});
+});
 function showRecordedHandoffs(recording){
  if(!recording?.runs?.length)return;
  const cases=$("handoffCases");
@@ -72,7 +88,7 @@ function showRecordedHandoffs(recording){
    const row=el("div","","rankRow");
    row.append(el("strong",candidate.reference),
     el("span",candidate.decision.toUpperCase(),candidate.decision==="used"?"ok":"fail"),
-    el("small","Similarity "+candidate.similarity.toFixed(4)+" · Trust "+candidate.trust.toFixed(4)));
+    el("small","Similarity "+(100*candidate.similarity).toFixed(2)+"%"+" · Trust "+candidate.trust.toFixed(4)));
    card.append(row);
   }
   if(run.before.application_connected===false && run.after.application_connected===true){

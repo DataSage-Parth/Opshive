@@ -34,3 +34,39 @@ def test_observed_candidate_order_with_fresh_sandbox_evidence():
             assert decision["route"] == "RECALL"
             assert used == [decision["incident_reference"]] == [CASES[run["scenario"]]]
             assert run["after"].items() <= lab.apply_runbook(used[0]).items()
+
+
+def test_reconstruct_runs_both_incidents_with_fresh_trust_and_no_network(monkeypatch):
+    from services import meko_client
+    from laboratory import handoff
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Offline operation called a provider")
+
+    for obj, name in [(meko_client, "meko_session"), (handoff, "capture"), (handoff, "seed")]:
+        monkeypatch.setattr(obj, name, forbidden)
+    client = TestClient(app)
+    assert client.post("/api/reconstruct").status_code == 403
+    headers = {"X-OpsHive-Token": client.get("/api/status").json()["token"]}
+    first, second = client.post("/api/reconstruct", headers=headers).json()
+    assert all(r["recovery_verified"] and all(r["checks"].values()) for r in (first, second))
+    assert first["decision_trace"][0]["trust_score"] == 0.5
+    top, next_best = second["decision_trace"]
+    assert top["trust_score"] == 0.6667 and next_best["trust_score"] == 0.5
+    assert [f"{m['similarity']:.2%}" for m in [top, next_best]] == ["93.50%", "93.13%"]
+    assert top["status"] == "rejected" and next_best["status"] == "used"
+    assert second["before"]["application_port"] == second["after"]["application_port"]
+
+
+def test_recording_cannot_prescribe_a_repair():
+    from laboratory.handoff import replay_rankings
+    recording = TestClient(app).get("/api/benchmarks").json()["recorded_handoffs"]
+    for r in recording["runs"]:
+        r.update(before={}, after={})
+        for c in r["candidates"]:
+            c.update(decision="used", trust=0.99)
+    first, second = replay_rankings(recording)
+    assert first["decision_trace"][0]["trust_score"] == 0.5
+    assert second["decision_trace"][0]["status"] == "rejected"
+    assert second["before"]["service_running"] is False
+    assert second["after"]["application_connected"] is True
