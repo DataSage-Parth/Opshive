@@ -30,7 +30,7 @@ An optional retrospective review checks the retrieved knowledge clauses alongsid
 
 ## Reviewer instructions
 
-Follow the [setup guide](https://github.com/DataSage-Parth/Opshive#run-locally). Choose **Compare Meko runs** and then **Replay both rankings offline**. Open **Decision audit** to download the report or repeat a synthetic case. This path needs no keys.
+Follow the [setup guide](https://github.com/DataSage-Parth/Opshive#run-locally). Open **Compare Meko runs** on the overview, choose **View incident** and select **Replay both rankings offline**. Open **Decision audit** to download the report or repeat a synthetic case. This path needs no keys.
 
 - [Code and setup](https://github.com/DataSage-Parth/Opshive)
 - [Generated audit](https://github.com/DataSage-Parth/Opshive/blob/main/docs/AUDIT_REPORT.md)
