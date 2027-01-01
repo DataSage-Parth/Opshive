@@ -1,5 +1,26 @@
 # OpsHive decision audit
 
+**Recorded Meko handoffs · local TCP lab**
+
+2026-12-28 · Writer `opshive_lab_verifier` → reader `opshive_router`.
+These are [transcribed observations](../benchmarks/recorded_handoffs.json). Only the two approved candidates are shown. They are excluded from the offline results below.
+
+**Incorrect application port** · The service answered a ping. The app was trying a different port. Connection restored.
+
+| Reference | Similarity | Trust | Decision |
+|---|---:|---:|---|
+| REDIS-PORT-01 | 93.60% | 0.5000 | used |
+| REDIS-STOPPED-01 | 92.76% | 0.5000 | rejected |
+
+**Stopped service** · The ports already matched. The service did not answer a ping. Connection restored.
+
+| Reference | Similarity | Trust | Decision |
+|---|---:|---:|---|
+| REDIS-PORT-01 | 93.50% | 0.6667 | rejected |
+| REDIS-STOPPED-01 | 93.13% | 0.5000 | used |
+
+**Synthetic development set**
+
 Offline run `d2f39bfe-a1d3-4f06-92b6-96cde81a0b1c` on 2026-12-28T05:59:42.354445+00:00. Synthetic memories, local TCP probes, no Meko or Gemini calls.
 
 12 decisions · 4 verified recoveries · 8 repairs withheld.

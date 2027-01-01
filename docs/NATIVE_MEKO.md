@@ -64,3 +64,22 @@ Saved turns may also trigger provider-side extraction. Inspect lifetime quotas b
 - A local receipt in the ignored `benchmarks/live_results/` directory reserves the operation before the first write. If interrupted, reconcile it against the pack before any new attempt. Never blindly delete it or retry an uncertain write.
 - If indexing is delayed, wait before a second search. Stop after two attempts. Use **Simulate offline** and the recorded audit if quota or connectivity fails. Label them as offline.
 - Keep provider errors, private identifiers and configuration out of the recording. Share only sanitized evidence.
+
+## Knowledge and Postgres review
+
+Use the regular synthetic pack for this optional review. Leave the two saved demo memories untouched. No account checks below are required to run the offline reconstruction. Do not upgrade or provision a paid database.
+
+1. Preview the four reduced observations with `python -m benchmarks.context_review`. This is offline.
+2. For direct knowledge verification, open the regular synthetic datapack in Meko Cloud, open **Knowledge Base**, upload [redis-lab.txt](../knowledge/redis-lab.txt) once if absent and wait for indexing. Only use the reviewed synthetic reference. Skip this step if workspace permissions or available free quota are uncertain.
+3. For an existing free Postgres endpoint, set `OPSHIVE_AUDIT_DSN` privately in the ignored local environment file. Use the provider's connection settings, a read-only role, the DNS name, `sslmode=verify-full` and its trusted CA for remote connections. For Meko AMP select a database in the regular datapack with an endpoint allowing your address. Never expose a connection string in the recording. See [Meko AMP](https://docs.mekodata.ai/use-meko/amp/) for account-specific setup. No migrations or tables are needed.
+4. Choose **one** command. The combined review uses one scoped conversation, one knowledge search, and a read-only database transaction. Each knowledge invocation consumes quota. The SQL-only command does not call Meko tools.
+
+```powershell
+python -m benchmarks.context_review --knowledge --postgres
+```
+
+With only one source available, use `python -m benchmarks.context_review --postgres` or `python -m benchmarks.context_review --knowledge`. The CLI prints only matching flags and the reduced audit. A match means the exact clause appeared in an identified chunk. It cannot establish document authenticity. No retrieved text becomes an instruction. False means no match among the returned chunks. Null means the knowledge check was omitted. An incompatible result stops the review.
+
+For a learning check after the upload, open **Self-learning** on that same regular pack. Find the original mid-quality synthetic context search about Redis on an incorrect application port. Use its search log ID locally with the [single-replay instructions](#optional-self-learning-checks). A memory ID, a conversation ID or a screenshot run ID cannot substitute for this log. Skip replay if no relevant indexed change, baseline log, write access or free search quota is available. Do not repeat the Redis seed or run the benchmark to prepare this check.
+
+For independent readback, open the **demo** pack, locate the saved reader conversation by its run identifier, then locate the matching OpsHive JSON artifact. Compare the route, candidate references in the trace and before/after connectivity against the saved UI. Keep the identifiers and unrelated account details out of shared material.

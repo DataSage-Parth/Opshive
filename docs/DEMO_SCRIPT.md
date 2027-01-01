@@ -1,53 +1,68 @@
-# OpsHive · 4:30 demo
+# OpsHive · 4:30 recording plan
 
-**Before recording** — Open Overview, Decision audit and the Meko portal in separate tabs. Use the existing handoff screenshots or recorded video. Crop out browser tabs, private IDs, keys and unrelated data. Label evidence “Recorded Meko retrieval · local TCP lab”. Do not repeat the saves or searches for a retake.
+Record the browser content at 1080p. Target 4:20 of footage, with ten seconds for transitions. Cut at 4:30. The time ranges include the clicks and pauses. Never show the environment file, terminal paths, browser tabs, personal data, credentials or unredacted IDs. No live provider requests are needed.
 
-## 0:00–0:25 · The incident
+## Before recording
 
-**Show** Overview → Recorded Meko handoffs. Point to the port fix in both columns.
+From the repo root in PowerShell, using your existing activated Python 3.13 environment, run these commands. For a fresh machine follow the [setup guide](../README.md#run-locally) first.
 
-**Say** “The same error, twice. The same fix ranks first, twice. It worked the first time, so now it has a better track record too. Would you let an agent repeat it? Here’s the evidence that changed its decision.”
+```powershell
+python -m pip install -r requirements-lock.txt
+python -m pip check
+python -m pytest tests -q
+python -m uvicorn webapp:app --host 127.0.0.1 --port 8000
+```
 
-## 0:25–1:05 · Challenge the obvious answer
+Open http://127.0.0.1:8000/ and click **Compare Meko runs**. In another tab open [the report](AUDIT_REPORT.md) in a Markdown viewer. Prepare cropped images of the original writer confirmation, first reader checks and second reader trace. Label them “Recorded Meko retrieval · 28 December 2026 · local TCP lab”. Leave the seed, live replay and handoff controls alone. Keep the two percentages visible together at the start.
 
-**Show** case 01 in Decision audit. Scroll to the two memory rows and pause. Keep both similarities visible.
+## 0:00–0:25 · The decision
 
-**Say** “This first case is a recorded synthetic exercise. That 0.99 match says Redis stopped. But the service answered a ping. Restarting it would leave the app pointing at the wrong port. The 0.60 match explains that mismatch. Each row names its writer and its local trust score. Both start at 0.5 because neither has a previous outcome here. The probe rules out the higher match.”
+**Screen** — Overview → Compare Meko runs. Zoom into the second card, **Stopped service**. Point first to the red row, then to the green one.
 
-## 1:05–1:40 · Verify recovery
+**Say** — “An application can’t connect to Redis. Our agent finds a past fix with 93.50% similarity. It rejects that fix and uses the 93.13% match instead. The lower-ranked fix works. If you were on call, what evidence would you want before trusting that decision?”
 
-**Show** **Rerun in the offline arena**. Scroll to the before and after probes. Highlight the two port numbers, then the connection result.
+## 0:25–0:55 · Where the memory came from
 
-**Say** “This is a fresh local TCP simulator. The app fails to connect, even though the service responds. The router checks the stored reference against an approved runbook. The lab checks the evidence again, corrects only its own port setting and pings through the app’s endpoint. The connection works. No model-generated commands run.”
+**Screen** — Show the cropped writer confirmation and first reader checks. Return to the first card and expand **About these runs**.
 
-## 1:40–2:10 · Show a refusal
+**Say** — “These two incidents ran in a controlled TCP simulator with live Meko retrieval. A verifier agent tested two fixes and saved them in a dedicated datapack. A second agent searched from a fresh conversation. In the first incident the service responded, but the app was trying the wrong port. The reader checked the returned memory and corrected the port. It reconnected with zero Gemini calls.”
 
-**Show** **Quarantined memory** in the arena. Click **Execute challenge**. Point to the trust score, exclusion and disconnected result.
+## 0:55–1:30 · The contradiction
 
-**Say** “Here the memory looks relevant but has two recorded failures. It is quarantined. The agent asks for investigation and leaves the lab unchanged. A correct refusal is one of the outcomes we test.”
+**Screen** — Show the second reader trace. Point to 0.6667 versus 0.5000 trust. Show the before and after probes with matching ports.
 
-## 2:10–3:15 · Pass the fix between agents
+**Say** — “In the next incident the port fix led on both similarity and trust. It had just worked. But look at the ports. They already match. And the service is stopped. Changing the port would leave it stopped. The router rejected that memory, selected the start-service runbook and checked connectivity again. The port stayed exactly the same. The app went from disconnected to connected. That is why the second choice won.”
 
-**Show** the recorded writer confirmation for both fixes. Cut to the wrong-port reader screenshot. Highlight the eight checks, zero Gemini calls and verified recovery. Switch to the stopped-service decision trace, then show its before and after probes.
+## 1:30–2:15 · Test the explanation
 
-**Say** “Here we used Meko with two agents. The verifier saved two tested fixes, each with a conversation turn and a recovery artifact. The router searched in a fresh conversation. The first time, it checked the writer, memory identity and verification details, then corrected the port without calling Gemini.
+**Screen** — Overview → **Replay both rankings offline**. Leave **2 / Stopped service** selected. Show the checks, fresh probes and decision trace. Switch the dropdown to **1 / Incorrect application port**.
 
-“Now watch what happens on the next alert. The port fix has higher similarity and higher trust. But the application is already trying the right port. The service itself is down. OpsHive rejects the leading match and starts the local service instead. Look at the port before and after. It stays the same. The application reconnects.”
+**Say** — “Now I’ll repeat the decision offline. We keep the two candidate scores from each recording. We rebuild the fixtures and start with an empty local history. The app measures both faults again using fresh sockets. The first repair earns trust for the port memory. The second probe still rules it out. The recorded verdict isn’t an input. I can switch between the two incidents to inspect which memory passed, which one failed and what the service actually did. Only two reviewed repairs can run inside this simulator.”
 
-## 3:15–3:55 · Follow the decision
+## 2:15–2:55 · Show a refusal
 
-**Show** one actual confirmed Meko turn and JSON artifact, linked by run ID. Then open **Decision audit → Download audit report** and scroll to case 01. Keep credentials and unrelated data outside the frame.
+**Screen** — Decision audit → Recorded case → **03 · Quarantined memory** → **Rerun in the offline arena**. Pause on the route and rejection reason.
 
-**Say if saved** “Here is the saved turn. It contains the candidate IDs, reasons, route and outcome. This report ties that run to its before and after checks without including ports or raw logs.”
+**Say** — “What if the right-looking memory has failed repeatedly? This is a separate synthetic exercise. Two consecutive failures have put the memory in quarantine. Even a close match can’t authorize that repair. OpsHive routes the incident to investigation. The app stays disconnected, and the trace tells the engineer why. We count a justified refusal as a correct decision. No model-generated command runs.”
 
-**Always say** “The downloaded report covers a separate set of twelve offline decisions. A reviewer can pick any case and rerun the same fixture.”
+## 2:55–3:35 · Follow the evidence
 
-## 3:55–4:30 · Results and limits
+**Screen** — Show the cropped saved-turn and artifact statuses. If independently checked, show the matching redacted portal entries. Return to Decision audit → **Download audit report**. Open AUDIT_REPORT.md and show its first two tables.
 
-**Show** the Overview comparison, then the results table in the README.
+**Say** — “The writer reported a saved conversation and recovery artifact for each fix. The first reader also reported both saves. The conversation summary links the decision to the candidate memories. The artifact records the before and after checks without raw prompts or port numbers. The downloadable audit starts with the two recorded handoffs, then separates out the synthetic cases. A reviewer can inspect the evidence without using our credentials.”
 
-**Say** “We built twelve synthetic development cases. A deliberately simple policy that takes the closest match above a threshold got three decisions right. OpsHive got twelve right, verified four recoveries and withheld eight repairs. We tested when to reuse a fix on this set. Production reliability and live cost savings remain open questions. When an engineer asks why the agent acted, they can check the memory, the evidence and the result.”
+## 3:35–4:05 · Compare decisions
 
-## Provider outage fallback
+**Screen** — Overview → scroll below the handoff panel to the offline results. Show the README comparison table.
 
-Keep the same timings. At 2:10 show the two saved runs in Overview and the cropped source screenshots. At 3:15 use the wrong-port capture confirmation if the portal is unavailable, followed by the local audit report. Describe only what is visible. If you choose **Simulate offline**, label it as a simulation and keep it separate from the recorded Meko results. End at 4:30 and verify the export is under five minutes.
+**Say** — “On twelve synthetic development cases, a deliberately simple similarity threshold got three decisions right. OpsHive got twelve right, verified four recoveries and withheld eight repairs. The baseline only made decisions. It couldn’t execute repairs. This is a test of our policy on these fixtures. It doesn’t measure production reliability or total token savings.”
+
+## 4:05–4:30 · Close
+
+**Screen** — Return to **Compare Meko runs**. Hold the second card on screen. End with OpsHive and the repository URL.
+
+**Say** — “The most useful thing this agent remembered was a fix it had to reject. With OpsHive, the engineer can see who supplied the memory, which observation contradicted it, and whether the alternative worked. That’s what I want from a decision trace when the next alert arrives.”
+
+## Fallback
+
+If the portal is unavailable, use the cropped confirmation and the report. If the original captures are unavailable, use the two Overview cards labeled as transcriptions and omit the portal close-up. If local sockets fail, show the recorded report and explicitly say the rerun is unavailable. Never present a reconstruction as a new cloud run.

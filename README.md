@@ -6,16 +6,18 @@ OpsHive helps on-call engineers and support leads inspect how an agent chose a f
 
 **ContextCon · Challenge 07 · Best auditability · Show Your Work**
 
-[Official brief](https://www.hackerearth.com/lp/challenges/contextcon#themes) · [Decision audit](docs/AUDIT_REPORT.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Meko verification guide](docs/NATIVE_MEKO.md)
+[Official brief](https://www.hackerearth.com/lp/challenges/contextcon#themes) · [Architecture and evidence](docs/ARCHITECTURE.md) · [Decision audit](docs/AUDIT_REPORT.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Meko verification guide](docs/NATIVE_MEKO.md)
 
 ## The fix that worked last time ranked first again
 
-In two live Meko searches, the same memory ranked first. Only the first fault needed it. Open **Overview → Recorded Meko handoffs** to compare both decisions without spending quota.
+**Recorded live result.** OpsHive rejected a **93.50%** similarity match and used a **93.13%** match. The wrong-port memory ranked first twice. Only the first outage needed it. In the second outage the ports already matched and the service was stopped.
+
+Choose **Overview → Compare Meko runs → Replay both rankings offline**. Both faults run on fresh local sockets. The first repair updates a temporary history. The router sees the recorded scores for two candidates per incident and decides again without reading the stored verdicts. No provider calls are made.
 
 | Local TCP fault | Port fix similarity | Start-service similarity | Action | Result |
 |---|---:|---:|---|---|
-| Wrong port | **0.9360** | 0.9276 | Correct the application port | Connected |
-| Stopped service | **0.9350** | 0.9313 | Start the lab service | Connected |
+| Wrong port | **93.60%** | 92.76% | Correct the application port | Connected |
+| Stopped service | **93.50%** | 93.13% | Start the lab service | Connected |
 
 In the second incident the port fix also had higher local trust, 0.6667 versus 0.5000. But both ports already matched. The service did not respond, so OpsHive rejected the higher-ranked fix. After the service started, the app connected on the same port.
 
@@ -23,7 +25,7 @@ In the second incident the port fix also had higher local trust, 0.6667 versus 0
 
 ## Explain one decision in a minute
 
-Open **Decision audit → 01 · Misleading high similarity**. This is a recorded synthetic run. Choose **Rerun in the offline arena** to repeat it on fresh sockets.
+For a separate synthetic example, open **Decision audit → 01 · Misleading high similarity**. This is a recorded synthetic run. Choose **Rerun in the offline arena** to repeat it on fresh sockets.
 
 1. The app cannot connect. The lab sends a ping to the intended service and gets a reply. The ports differ.
 2. The closest memory scores **0.99** and says the service stopped. The reply contradicts that diagnosis. OpsHive rejects it.
@@ -34,7 +36,14 @@ The offline arena uses fixture writers and simulated similarity scores. Its prob
 
 ## Run locally
 
-Use Python 3.13 and a fresh checkout. During review, check out `submission`. After merge, use the default branch. The UI needs no Node build, Redis install, account or keys for the offline path.
+Use Python 3.13 with venv support. Clone the default branch in either shell and run the commands below from the repo root.
+
+```bash
+git clone https://github.com/DataSage-Parth/Opshive.git
+cd Opshive
+```
+
+The UI needs no Node build, Redis install, account or keys for the offline path.
 
 **Windows PowerShell**
 
@@ -57,9 +66,20 @@ python -m pytest tests -q
 python -m uvicorn webapp:app --host 127.0.0.1 --port 8000
 ```
 
+If Linux lacks ensurepip, install the distribution's Python 3.13 venv package or replace the venv creation line with these two commands using an existing pip that supports `--python`. Then continue at activation.
+
+```bash
+python3.13 -m venv --without-pip .venv
+python -m pip --python .venv install pip
+```
+
+The default suite skips one integration test unless an isolated PostgreSQL service is enabled. GitHub Actions supplies that service. A clean checkout does not need a local database server to run the UI.
+
 Open [localhost](http://127.0.0.1:8000). Use one worker. Keep it on loopback. See [security boundary](SECURITY.md). For later commands, use the virtual environment's Python.
 
 ## Verify a handoff through Meko
+
+**Existing demo owners should skip this section.** Use the offline reconstruction above. The steps below are only for a new, isolated reproduction with available quota.
 
 1. Copy `.env.example` to `.env` if absent. Use two **different** synthetic datapack UUIDs. Set `MEKO_DATAPACK_ID` for the regular lab and the probe. Set `MEKO_DEMO_DATAPACK_ID` to an empty pack reserved for the handoff. Set `MEKO_API_KEY` and verify `MEKO_MCP_URL` against your account. Keep all values local.
 2. Check remaining lifetime quota. Run `python -m benchmarks.native_context --discover`, then **once** run `python -m benchmarks.native_context --live`. The latter creates a conversation and performs one context search. It cannot authorize a repair.
@@ -70,6 +90,8 @@ Open [localhost](http://127.0.0.1:8000). Use one worker. Keep it on loopback. Se
 This flow needs no Gemini key. **Simulate offline** uses an in-memory fixture and is labeled accordingly. For normal incident analysis and **Run controlled replay**, also set `GEMINI_API_KEY` and `GEMINI_MODEL`. Those paths may call the model on a miss. The incident desk is advisory. Never paste credentials, personal data or production logs.
 
 ## Architecture
+
+See [architecture and evidence](docs/ARCHITECTURE.md) for the implementation, live observations, tests and remaining checks by capability.
 
 ```mermaid
 flowchart TD
@@ -104,10 +126,13 @@ flowchart TD
 | `conversation_add_message` | Optional. Saves a run ID, incident category, retrieved IDs, reasons, route and outcome. User text and model responses are omitted from the saved summary. |
 | `artifact_put` | Optional. Stores a small JSON report only after a verified lab repair. Includes the run ID and before/after booleans. Excludes ports, prompts and credentials. |
 | `track_token_usage` | Optional. Links complete model-returned counts and model version to a confirmed message. No estimate is substituted. Local recall sends no token observation. |
+| `knowledgebase_search` | Optional post-incident review. Searches for the reviewed Redis clauses. Never passes provider text to the repair engine. |
 | `selflearning_status` | Optional CLI read of 14 days of context search activity. Shows recognized aggregate counts and suggested actions only. |
 | `selflearning_verify` | Optional CLI replay of one explicitly selected synthetic search or saved test prompt after context changes. No automated retries or repair permissions. |
 
 Conversation turns, artifacts and usage writes require capture to be enabled and compatible discovered schemas. Failed writes are shown separately from repair results. The self-learning commands are tested with mocks only. Live discovery, a context search and both cross-agent recoveries succeeded. The writer reported saved turns and artifacts for both fixes. Live model usage reporting and independent portal inspection remain unverified. [Integration details and limits](docs/NATIVE_MEKO.md)
+
+The [independent review](docs/NATIVE_MEKO.md#knowledge-and-postgres-review) also supports a read-only PostgreSQL query. It ranks recorded candidates, checks their service and port predicates and joins optional knowledge matches. The SQL was tested on local PostgreSQL. The direct knowledge request was tested against an in-process MCP server. Meko AMP and live knowledge hits remain unverified.
 
 ## Reproduce the evidence
 
@@ -116,11 +141,12 @@ python -m pytest tests -q
 python -m laboratory.adversarial_arena
 python -m benchmarks.compare_policies
 python -m benchmarks.audit
+python -m benchmarks.context_review
 python -m benchmarks.live_compare --check
 python -m benchmarks.self_learning
 ```
 
-The arena regenerates the [12 traces](benchmarks/adversarial_results.json) and [audit report](docs/AUDIT_REPORT.md). The last two commands check local benchmark readiness and preview the status request offline. Tests use dummy credentials, mocked providers and an in-process MCP server. No real service calls are required.
+The arena, comparison and audit commands overwrite the generated local reports. Use a disposable checkout to regenerate the [12 traces](benchmarks/adversarial_results.json) and [audit report](docs/AUDIT_REPORT.md). The last three commands preview context observations, check local benchmark readiness and preview self-learning status offline. Tests use dummy credentials, mocked providers and an in-process MCP server. No real service calls are required.
 
 | Automatic recall decision | Similarity-first | OpsHive |
 |---|---:|---:|

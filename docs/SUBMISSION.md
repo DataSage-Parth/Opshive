@@ -1,37 +1,41 @@
-# ContextCon submission
+# ContextCon entry
+
+**Theme** · Challenge 07 — Best auditability, Show Your Work
+
+**Deadline** · 17 January 2027, 9:30 AM Pacific (PST, UTC−8) / 11:00 PM IST. [Official timeline](https://www.hackerearth.com/lp/challenges/contextcon#timeline)
 
 ## Title
 
 OpsHive — Should We Reuse the Last Fix?
 
-## Theme
-
-Challenge 07 · Best auditability · Show Your Work
-
 ## One-liner
 
-OpsHive shows on-call engineers which past fix an agent trusted, why it rejected another, and whether the repair actually worked.
+OpsHive helps on-call engineers see why an agent rejected its closest memory, which fix it chose and whether the application reconnected.
 
 ## Description
 
-The fix that worked last time is the top match again. Should an agent repeat it?
+A Redis connection fails twice. The fix that worked the first time ranks first again. Would you let an agent repeat it?
 
-In two lab incidents with live Meko retrieval, the port fix ranked first both times. On the second incident it had earned more trust, too. But the ports already matched and the service was down. OpsHive rejected the port fix, selected the lower-ranked service runbook and restored connectivity on the unchanged port.
+In our recorded second incident, the wrong-port fix scored 93.50% similarity and had the stronger track record. But the ports already matched and the service was stopped. OpsHive rejected that memory, used the 93.13% stopped-service match and verified that the application reconnected on the unchanged port.
 
-OpsHive lets an engineer follow the decision from a retrieved memory to a fresh connectivity check. The trace shows who wrote each memory, its repair history, and the evidence that supported or contradicted it. A quarantined memory cannot authorize a repair. Only two reviewed runbooks can change the local simulator. Text entered at the incident desk receives advisory analysis.
+OpsHive gives the next engineer a decision they can check. The trace shows the writer, similarity, local trust, evidence, rejection reasons and recovery result. Only two reviewed repairs can run in a local Redis-like TCP simulator. Untrusted or quarantined memories cannot authorize a repair.
 
-Judges can inspect twelve recorded decisions, rerun a case against fresh local TCP sockets and download an audit report. In our synthetic development set, OpsHive made 12 of 12 correct recall-or-abstain decisions, compared with 3 of 12 for a deliberately simple similarity threshold. Four repairs restored connectivity and eight were withheld. These results measure the local policy on those fixtures only.
+Reviewers can reconstruct both rankings offline with fresh probes and a new history. They can also download an audit report and rerun twelve synthetic development cases. On that set OpsHive made 12/12 correct recall-or-abstain decisions against 3/12 for a deliberately simple similarity threshold. Four repairs restored connectivity and eight were withheld. These results describe the fixtures only.
 
 ## How Meko is used
 
-Meko is the shared context layer for live investigations. A verifier agent can save a lab-tested fix in a dedicated datapack. A separate router agent searches from a new conversation. Before reuse, OpsHive checks the returned memory ID, writer, original verification metadata, local trust policy and current evidence.
+A verifier agent saves tested fixes in a dedicated Meko datapack. A router agent searches from a new conversation and checks the returned identity and verification metadata against current evidence. The two recorded live searches ranked the port fix first both times. The first reader showed all eight checks passing with zero Gemini calls. OpsHive reported saved conversation turns and recovery artifacts for both writer repairs and the first reader.
 
-Optional native capture links a decision summary to a conversation and stores sanitized recovery evidence as a JSON artifact. When Gemini reports complete usage, OpsHive can attach the measured counts to the saved turn. The separate context search probe checks source availability. The submitted offline audit uses synthetic memories. In our live handoff, the writer saved both verified fixes with conversation turns and recovery artifacts. The router retrieved them in separate investigations. The first recovery showed all eight checks passing and zero Gemini calls. Both recoveries ran inside the local TCP simulator.
+An optional retrospective review checks the retrieved knowledge clauses alongside the recorded decisions in PostgreSQL. The query ran on local PostgreSQL with recorded data. The knowledge integration, native self-learning and model usage uploads have mock coverage. Their cloud results and Meko AMP connectivity are unverified. No live cost savings are claimed.
 
-## Links to complete before submission
+## Reviewer instructions
 
-- [Repository](https://github.com/DataSage-Parth/Opshive)
-- [Audit report](AUDIT_REPORT.md)
-- [Setup and architecture](../README.md)
-- Add the public video URL after checking playback in a signed-out browser.
-- [Recorded Meko handoffs](../benchmarks/recorded_handoffs.json)
+Follow the [setup guide](https://github.com/DataSage-Parth/Opshive#run-locally). Choose **Compare Meko runs** and then **Replay both rankings offline**. Open **Decision audit** to download the report or repeat a synthetic case. This path needs no keys.
+
+- [Code and setup](https://github.com/DataSage-Parth/Opshive)
+- [Generated audit](https://github.com/DataSage-Parth/Opshive/blob/main/docs/AUDIT_REPORT.md)
+- [Architecture and evidence](https://github.com/DataSage-Parth/Opshive/blob/main/docs/ARCHITECTURE.md)
+
+## Owner checklist outside the form text
+
+Record the [walkthrough](DEMO_SCRIPT.md) and put its viewable URL in the video field. Confirm a signed-out viewer can play the video and access the code. Check that the export is shorter than five minutes and select Challenge 07.

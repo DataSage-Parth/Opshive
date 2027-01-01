@@ -19,3 +19,11 @@ def test_download_matches_repository_report():
     assert "attachment" in response.headers["content-disposition"]
     assert response.text == OUTPUT.read_text(encoding="utf-8")
     assert 'id="auditCase"' in client.get("/").text
+
+
+def test_download_separates_recorded_handoffs_and_fixture_counts():
+    text = TestClient(app).get("/api/audit").text
+    observations, fixtures = text.split("**Synthetic development set**")
+    assert "| REDIS-PORT-01 | 93.50% | 0.6667 | rejected |" in observations
+    assert "| REDIS-STOPPED-01 | 93.13% | 0.5000 | used |" in observations
+    assert "12 decisions" in fixtures and "93.50%" not in fixtures

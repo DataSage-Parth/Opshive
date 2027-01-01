@@ -1,4 +1,4 @@
-"""Render a reviewable audit from a recorded, offline arena run."""
+"""Render a reviewable audit from recorded Meko observations and a separate offline arena run."""
 import json
 from pathlib import Path
 
@@ -7,12 +7,29 @@ SOURCE = ROOT / "benchmarks" / "adversarial_results.json"
 OUTPUT = ROOT / "docs" / "AUDIT_REPORT.md"
 
 
+def handoff_section():
+    data = json.loads(SOURCE.with_name("recorded_handoffs.json").read_text(encoding="utf-8"))
+    lines = ["**Recorded Meko handoffs · local TCP lab**", "",
+             f"{data['date']} · Writer `{data['writer']}` → reader `{data['reader']}`.",
+             "These are [transcribed observations](../benchmarks/recorded_handoffs.json). "
+             "Only the two approved candidates are shown. They are excluded from the offline results below.", ""]
+    for run in data["runs"]:
+        outcome = ("Connection restored." if run["before"]["application_connected"] is False
+                   and run["after"]["application_connected"] is True else "Recovery unconfirmed.")
+        lines.extend([f"**{run['label']}** · {run['evidence']} {outcome}", "",
+                      "| Reference | Similarity | Trust | Decision |", "|---|---:|---:|---|"])
+        for c in run["candidates"]:
+            lines.append(f"| {c['reference']} | {c['similarity']:.2%} | {c['trust']:.4f} | {c['decision']} |")
+        lines.append("")
+    return lines
+
+
 def render(report):
     rows = report["results"]
     recovered = sum(r["recovery_verified"] for r in rows)
     blocked = sum(not r["repair_executed"] for r in rows)
     lines = [
-        "# OpsHive decision audit", "",
+        "# OpsHive decision audit", "", *handoff_section(), "**Synthetic development set**", "",
         f"Offline run `{report['run_id']}` on {report['timestamp']}. "
         "Synthetic memories, local TCP probes, no Meko or Gemini calls.", "",
         f"{len(rows)} decisions · {recovered} verified recoveries · {blocked} repairs withheld.", "",
