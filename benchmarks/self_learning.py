@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 import json
+import os
 import uuid
 
 ACTIONS = ("add_context", "clarify_prompts", "refresh_sources", "check_source_errors")
@@ -51,6 +52,9 @@ async def run(*, log_id=None, test_prompt_id=None):
     from services import meko_client, native
 
     pack = str(uuid.UUID(meko_client.DATAPACK_ID))
+    demo = os.getenv("MEKO_DEMO_DATAPACK_ID", "").strip()
+    if demo and str(uuid.UUID(demo)) == pack:
+        raise ValueError("Use a separate synthetic pack")
     if log_id is not None and test_prompt_id is not None:
         raise ValueError("Select only one replay target")
     options = {"datapack_id": pack}

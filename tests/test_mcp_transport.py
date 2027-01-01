@@ -8,6 +8,7 @@ import pytest
 from mcp.server import MCPServer
 
 from benchmarks.native_context import experiment
+from benchmarks import context_review
 from laboratory import handoff
 from services import meko_client
 from services.memory_immune import MemoryImmuneSystem
@@ -29,6 +30,13 @@ async def test_mcp_wire_roundtrip(monkeypatch, tmp_path):
             "results": {"memory": [{"id": "mock"}], "knowledge_base": [],
                         "conversation": {"hits": [], "thread": []}},
         })}
+
+    @server.tool()
+    def knowledgebase_search(query: str, conversation_id: str, datapack_id: str, agent_id: str, limit: int) -> dict:
+        assert query == context_review.QUESTION and limit == 3
+        assert agent_id == context_review.REVIEWER and datapack_id == meko_client.DATAPACK_ID
+        return {"result": json.dumps({"results": [{"document_id": "fixture",
+                                                   "chunk_text": context_review.ARTICLE.read_text(encoding="utf-8")}]})}
 
     @server.tool()
     def memory_add(text: str, metadata: str, conversation_id: str, agent_id: str, datapack_id: str) -> dict:
@@ -65,6 +73,7 @@ async def test_mcp_wire_roundtrip(monkeypatch, tmp_path):
     monkeypatch.setattr(handoff, "RECEIPTS", tmp_path)
     monkeypatch.setattr(handoff, "MemoryImmuneSystem", partial(MemoryImmuneSystem, db_path=tmp_path / "test.db"))
     async with app.router.lifespan_context(app):
+        assert await context_review.search() == {ref: True for ref in context_review.REFERENCES}
         probe = await experiment("synthetic")
         assert probe["repair_authorized"] is False
         assert probe["summary"]["sources"]["memory"]["count"] == 1
