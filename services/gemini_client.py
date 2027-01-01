@@ -1,23 +1,23 @@
 import os
 import time
+from functools import lru_cache
 
 from dotenv import load_dotenv
 from google import genai
 
 load_dotenv()
 
-client = genai.Client(
-    api_key=os.environ["GEMINI_API_KEY"]
-)
-
-MODEL = os.environ["GEMINI_MODEL"]
+@lru_cache(maxsize=1)
+def get_client():
+    return genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
 
 def generate_response(prompt):
     start = time.perf_counter()
 
-    response = client.models.generate_content(
-        model=MODEL,
+    model = os.environ["GEMINI_MODEL"]
+    response = get_client().models.generate_content(
+        model=model,
         contents=prompt
     )
 
@@ -27,7 +27,8 @@ def generate_response(prompt):
 
     return {
         "response": response.text,
-        "model": MODEL,
+        "model": model,
+        "reported_model": getattr(response, "model_version", None),
         "input_tokens": (
             usage.prompt_token_count if usage else None
         ),

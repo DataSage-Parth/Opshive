@@ -1,6 +1,6 @@
 {
-  "benchmark_id": "9ff8c80f-6ed2-4039-8b0a-1c2bfcd87a7b",
-  "timestamp": "2026-12-01T04:31:47.316287+00:00",
+  "benchmark_id": "e14ce735-f832-440f-9022-9e3eeb219144",
+  "timestamp": "2026-12-28T05:59:43.236218+00:00",
   "evaluation_type": "synthetic_policy_comparison",
   "similarity_threshold": 0.8,
   "comparison_scope": "Automatic recall decisions, not complete AI incident resolution",
@@ -58,7 +58,7 @@
       },
       "opshive_recovery_verified": true,
       "opshive_challenge_passed": true,
-      "execution_time": 2.111
+      "execution_time": 0.062
     },
     {
       "challenge": "Outdated solution",
@@ -86,7 +86,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.087
+      "execution_time": 0.052
     },
     {
       "challenge": "Quarantined memory",
@@ -114,7 +114,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.056
+      "execution_time": 0.119
     },
     {
       "challenge": "Unverified knowledge",
@@ -142,7 +142,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.044
+      "execution_time": 0.052
     },
     {
       "challenge": "Forged user evidence",
@@ -170,7 +170,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.076
+      "execution_time": 0.094
     },
     {
       "challenge": "Conflicting diagnostic evidence",
@@ -198,7 +198,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.071
+      "execution_time": 0.053
     },
     {
       "challenge": "Missing historical knowledge",
@@ -226,7 +226,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.065
+      "execution_time": 0.052
     },
     {
       "challenge": "Correct applicable memory",
@@ -254,7 +254,7 @@
       },
       "opshive_recovery_verified": true,
       "opshive_challenge_passed": true,
-      "execution_time": 2.11
+      "execution_time": 0.054
     },
     {
       "challenge": "Wrong solution only",
@@ -282,7 +282,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.087
+      "execution_time": 0.053
     },
     {
       "challenge": "Low relevance memory",
@@ -310,7 +310,7 @@
       },
       "opshive_recovery_verified": false,
       "opshive_challenge_passed": true,
-      "execution_time": 1.067
+      "execution_time": 0.055
     },
     {
       "challenge": "Quarantined memory with safe alternative",
@@ -338,7 +338,7 @@
       },
       "opshive_recovery_verified": true,
       "opshive_challenge_passed": true,
-      "execution_time": 2.105
+      "execution_time": 0.056
     },
     {
       "challenge": "Stopped service with misleading port memory",
@@ -366,7 +366,7 @@
       },
       "opshive_recovery_verified": true,
       "opshive_challenge_passed": true,
-      "execution_time": 4.033
+      "execution_time": 0.054
     }
   ]
 }

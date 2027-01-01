@@ -139,7 +139,7 @@ def main():
     try:
         asyncio.run(run(args))
     except Exception as error:
-        print(f'Ingestion stopped: {type(error).__name__}: {error}')
+        print(f'Ingestion stopped: {type(error).__name__}')
         raise SystemExit(1)
 
 

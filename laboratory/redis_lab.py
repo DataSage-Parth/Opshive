@@ -1,3 +1,4 @@
+import logging
 import socket
 import socketserver
 import threading
@@ -15,8 +16,8 @@ class RedisHandler(socketserver.BaseRequestHandler):
             else:
                 self.request.sendall(b"-ERR unsupported command\r\n")
 
-        except OSError:
-            pass
+        except OSError as error:
+            logging.getLogger(__name__).debug("Local lab socket closed or timed out: %s", type(error).__name__)
 
 
 class RedisLab:

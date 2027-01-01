@@ -28,7 +28,7 @@ def save_metrics(result):
     }
 
     record = {
-        "run_id": str(uuid.uuid4()),
+        "run_id": result.get("run_id") or str(uuid.uuid4()),
         "timestamp": datetime.now(
             timezone.utc
         ).isoformat(),

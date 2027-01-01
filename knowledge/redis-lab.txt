@@ -1,0 +1,9 @@
+OpsHive • Redis connection refused in a synthetic local TCP lab
+
+Use a fresh ping and compare the application port with the intended service port. A similar incident can require the opposite repair.
+
+REDIS-PORT-01 requires a responding service and a mismatched application port.
+
+REDIS-STOPPED-01 requires a stopped service and matching ports.
+
+If evidence is missing or inconsistent, withhold the repair. Confirm application connectivity after a permitted lab repair. These rules are reference material for the simulator only.

@@ -116,7 +116,8 @@ def select_memories(
 
 def build_memory_context(
     memories,
-    max_chars=MAX_CONTEXT_CHARS
+    max_chars=MAX_CONTEXT_CHARS,
+    included_ids=None
 ):
     blocks = []
     used_chars = 0
@@ -138,6 +139,8 @@ def build_memory_context(
         if used_chars + len(separator) + len(block) > max_chars:
             continue
 
+        if included_ids is not None:
+            included_ids.append(item.get('id'))
         blocks.append(block)
         used_chars += len(separator) + len(block)
 
