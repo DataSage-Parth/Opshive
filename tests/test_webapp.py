@@ -92,3 +92,52 @@ def test_security_headers():
 
 def test_wrong_token_denied():
     assert client.post("/api/replay/wrong_port", headers={"X-OpsHive-Token": "wrong"}).status_code == 403
+
+
+def test_local_console_assets():
+    """The review console must work with the application's self-only CSP."""
+    import re
+
+    page = client.get("/").text
+    css = client.get("/assets/style.css").text
+    assets = set(re.findall(r'(?:href|src)="(/assets/[^"]+)"', page))
+    assets.update("/assets/" + url for url in re.findall(r"url\((fonts/[^)]+)\)", css))
+    assert {"/assets/verifier.svg", "/assets/meko.svg", "/assets/router.svg",
+            "/assets/fonts/geist.woff2", "/assets/fonts/geist-mono.woff2"} <= assets
+    for path in assets:
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.content
+    assert "prefers-reduced-motion" in css
+
+
+def test_recorded_incidents_match_console_controls():
+    from html.parser import HTMLParser
+
+    class Controls(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.ids = []
+            self.pages = []
+            self.roles = []
+
+        def handle_starttag(self, tag, attrs):
+            values = dict(attrs)
+            if "id" in values:
+                self.ids.append(values["id"])
+            if "data-page" in values:
+                self.pages.append(values["data-page"])
+            if "data-info" in values:
+                self.roles.append(values["data-info"])
+
+    controls = Controls()
+    controls.feed(client.get("/").text)
+    assert len(controls.ids) == len(set(controls.ids))
+    assert set(controls.pages) <= set(controls.ids)
+    assert controls.roles == ["0", "1", "2"]
+    assert {"switch", "facts", "ranking", "reconstruct", "jumpToRecord"} <= set(controls.ids)
+    records = client.get("/api/benchmarks").json()["recorded_handoffs"]
+    assert [r["scenario"] for r in records["runs"]] == ["wrong_port", "service_stopped"]
+    for row in records["runs"]:
+        assert [c["reference"] for c in row["candidates"]] == ["REDIS-PORT-01", "REDIS-STOPPED-01"]
+        assert sorted(c["decision"] for c in row["candidates"]) == ["rejected", "used"]

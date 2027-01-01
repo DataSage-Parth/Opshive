@@ -23,13 +23,13 @@ Open http://127.0.0.1:8000/ and click **Compare Meko runs**. In another tab open
 
 ## 0:25–0:55 · Where the memory came from
 
-**Screen** — Show the cropped writer confirmation and first reader checks. Return to the first card and expand **About these runs**.
+**Screen** — Show the cropped writer confirmation and first reader checks. On the first card, choose **View incident**. Open **About these runs** in the diagram, then close it.
 
 **Say** — “These two incidents ran in a controlled TCP simulator with live Meko retrieval. A verifier agent tested two fixes and saved them in a dedicated datapack. A second agent searched from a fresh conversation. In the first incident the service responded, but the app was trying the wrong port. The reader checked the returned memory and corrected the port. It reconnected with zero Gemini calls.”
 
 ## 0:55–1:30 · The contradiction
 
-**Screen** — Show the second reader trace. Point to 0.6667 versus 0.5000 trust. Show the before and after probes with matching ports.
+**Screen** — Select **02 Stopped service**. Show the second reader trace. Point to 0.6667 versus 0.5000 trust. Show the before and after probes with matching ports.
 
 **Say** — “In the next incident the port fix led on both similarity and trust. It had just worked. But look at the ports. They already match. And the service is stopped. Changing the port would leave it stopped. The router rejected that memory, selected the start-service runbook and checked connectivity again. The port stayed exactly the same. The app went from disconnected to connected. That is why the second choice won.”
 

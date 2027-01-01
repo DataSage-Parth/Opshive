@@ -1,25 +1,311 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpsHive / Incident intelligence</title><meta name="description" content="OpsHive is an evidence-first incident intelligence laboratory with adaptive memory and controlled recovery."><link rel="stylesheet" href="/assets/style.css"><script src="/assets/app.js" defer></script><link rel="icon" type="image/svg+xml" href="/assets/favicon.svg"></head><body><aside><div class="brand"><img src="/assets/favicon.svg" alt="" width="36" height="36"><div>OpsHive<small>INCIDENT INTELLIGENCE</small></div></div><div class="workspace-label">WORKSPACE / LOCAL</div><nav><button data-page="overview"><span class="nav-icon">◫</span> Overview</button><button data-page="review"><span class="nav-icon">◎</span> Decision audit</button><button data-page="incident"><span class="nav-icon">⌁</span> Incident desk</button><button data-page="arena"><span class="nav-icon">◇</span> Adversarial arena</button><button data-page="replay"><span class="nav-icon">⟳</span> Replay laboratory</button><button data-page="memory"><span class="nav-icon">◷</span> Knowledge history</button></nav><footer>LOCAL WORKSPACE<br>CONTROLLED EXECUTION</footer></aside><main><header><span>INTELLIGENCE / OPERATIONS</span><span id="status" role="status">Connecting…</span></header><section id="overview"><div class="hero"><div><p class="eyebrow">01 / INTELLIGENCE OVERVIEW</p><h1>Should we reuse<br>the <em>last fix?</em></h1><p>Two outages can look identical. See which memory an agent trusted, why it rejected another, and whether the repair worked.</p><div class="hero-actions"><button class="primary" data-jump="review">Explain a decision ↗</button><button id="jumpToRecord">Compare Meko runs</button><button data-jump="arena">Challenge the engine</button></div></div><div class="architecture" aria-label="Conceptual system architecture"><span class="architecture-label">SYSTEM ARCHITECTURE</span><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="core">⬡<small>MEKO MEMORY</small></div><span class="node node-a">TRIAGE</span><span class="node node-b">DIAGNOSIS</span><span class="node node-c">VERIFY</span><span class="node node-d">RESOLVE</span><span class="architecture-note">Conceptual flow · not live activity</span></div></div>
-<article id="recordedHandoffs" hidden>
-<div class="section-label">RECORDED MEKO HANDOFFS · LOCAL TCP LAB</div>
-<h2>Same symptom. Which fix applies?</h2>
-<p>The port fix worked once. On the next incident it ranked first again, but the ports already matched.</p>
-<div id="handoffCases"></div>
-<details><summary>About these runs</summary><p id="handoffSource"></p></details>
-<button class="primary" id="reconstruct">Replay both rankings offline</button>
-<p>Fresh TCP checks and temporary memory history. Only the two candidate scores per incident come from the recordings. No cloud calls.</p>
-<div id="reconstruction" aria-live="polite"></div>
-</article>
-<div class="section-label">OFFLINE ARENA · SYNTHETIC DEVELOPMENT CASES</div><div id="metrics" class="tiles"></div><article class="benchmark-panel"><div class="section-label">EVALUATION / SYNTHETIC FIXTURES</div><h2>Decision policy comparison</h2><div id="comparison"></div><p class="muted">12 synthetic development fixtures against a deliberately simple baseline. This measures when to reuse a fix.</p></article><div class="feature-grid"><button data-jump="incident"><small>01 / ANALYZE</small><strong>Incident desk ↗</strong><span>Compare agent execution modes.</span></button><button data-jump="arena"><small>02 / CHALLENGE</small><strong>Adversarial arena ↗</strong><span>Test misleading historical knowledge.</span></button><button data-jump="memory"><small>03 / INSPECT</small><strong>Knowledge history ↗</strong><span>Explore reliability over time.</span></button></div></section><section id="review" hidden>
-<p class="eyebrow">RECORDED · SYNTHETIC TCP LAB</p><h1>Decision audit</h1>
-<p>Select a recorded decision to inspect its evidence. Trust reflects previous repair outcomes. Similarity reflects how closely the fixture matches the incident.</p>
-<label for="auditCase">Recorded case</label><select id="auditCase"></select>
-<div class="hero-actions"><button id="rerun">Rerun in the offline arena</button>
-<a class="download" href="/api/audit" download>Download audit report ↓</a></div>
-<div id="auditResult" aria-live="polite"></div></section>
-<section id="incident" hidden><p class="eyebrow">LIVE ANALYSIS · API QUOTA USED</p><h1>Incident desk</h1><article><form id="incidentForm"><label for="description">Incident description</label><textarea id="description" maxlength="4000" required placeholder="Describe the failure without credentials or personal data"></textarea><label for="mode">Execution mode</label><select id="mode"><option>adaptive</option><option>memory</option><option>baseline</option></select><div class="form-actions"><button type="button" id="example">Use example</button><button class="primary">Analyze incident ↗</button></div></form></article><div id="incidentResult" aria-live="polite"></div></section><section id="arena" hidden><p class="eyebrow">OFFLINE · NO EXTERNAL API CALLS</p><h1>Adversarial arena</h1><article><label for="challenge">Challenge the memory engine</label><select id="challenge"></select><button class="primary" id="launch">Execute challenge</button></article><div id="arenaResult" aria-live="polite"></div></section><section id="replay" hidden><p class="eyebrow">CONTROLLED LOCAL TCP LAB · LIVE MEKO RETRIEVAL</p><h1>Replay laboratory</h1><p>Reproduce a fault, retrieve historical knowledge and verify connectivity after an allowlisted repair. Gemini may be used if recall is not applicable.</p><article><label for="scenario">Failure scenario</label><select id="scenario"><option value="wrong_port">Incorrect application port</option><option value="service_stopped">Stopped service</option></select><button class="primary" id="replayLaunch">Run controlled replay</button></article><article><h2>Can a second agent reuse the fix?</h2>
-<p>Agent A verifies both Redis fixes in a local TCP lab. Agent B must retrieve the exact record and match fresh evidence. Choose the fault above. These checks never call Gemini.</p>
-<button id="simulate">Simulate offline</button>
-<button id="seed">Save two verified fixes to Meko</button>
-<button id="reuse" class="primary">Verify handoff via Meko</button>
-<p class="muted">Live writes use the separate demo datapack. Save once, then verify each fault with one search.</p><p id="captureState"></p>
-</article><div id="replayResult" aria-live="polite"></div></section><section id="memory" hidden><p class="eyebrow">PERSISTENT RELIABILITY</p><h1>Knowledge history</h1><button class="primary" id="refresh">Load tracked memories</button><div id="memoryList"></div><article id="history" hidden><h2>Historical snapshot</h2><label for="position">Event position</label><input type="range" id="position" min="0" value="0"><div id="trustChart"></div><div id="snapshot"></div></article></section></main></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OpsHive / Incident intelligence</title>
+    <meta
+      name="description"
+      content="OpsHive is an evidence-first incident intelligence laboratory with adaptive memory and controlled recovery."
+    />
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script src="/assets/app.js" defer></script>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  </head>
+  <body>
+    <aside id="rail">
+      <div class="brand">
+        <img src="/assets/favicon.svg" alt="" width="28" height="28" /><span
+          >OpsHive</span
+        >
+      </div>
+      <nav>
+        <p>Workspace</p>
+        <button data-page="overview" title="Overview" aria-label="Overview">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 3h7v8H3z M14 3h7v5h-7z M3 15h7v6H3z M14 12h7v9h-7z"
+            /></svg
+          ><span>Overview</span></button
+        ><button
+          data-page="review"
+          title="Decision audit"
+          aria-label="Decision audit"
+        >
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 2H5v19h14V7l-5-5v5h5M8 11h7M8 15l2 2 4-4" /></svg
+          ><span>Decision audit</span></button
+        ><button
+          data-page="memory"
+          title="Knowledge history"
+          aria-label="Knowledge history"
+        >
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5a9 9 0 1 1-1 10M3 2v6h6M12 7v6l3 2" /></svg
+          ><span>Knowledge history</span>
+        </button>
+        <p>Tools</p>
+        <button
+          data-page="arena"
+          title="Adversarial arena"
+          aria-label="Adversarial arena"
+        >
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6z M12 7v6m0 3v.2" /></svg
+          ><span>Adversarial arena</span></button
+        ><button
+          data-page="replay"
+          title="Replay laboratory"
+          aria-label="Replay laboratory"
+        >
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7 15h10"
+            /></svg
+          ><span>Replay laboratory</span></button
+        ><button
+          data-page="incident"
+          title="Incident desk"
+          aria-label="Incident desk"
+        >
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 12h5l3-9 4 18 3-9h5" /></svg
+          ><span>Incident desk</span>
+        </button>
+      </nav>
+      <footer>
+        <div class="local">
+          <i></i
+          ><span
+            >Local workspace<small id="status" role="status"
+              >Connecting…</small
+            ></span
+          >
+        </div>
+      </footer>
+    </aside>
+    <button hidden id="shade" aria-label="Close menu"></button>
+    <main>
+      <header>
+        <button id="menu" aria-controls="rail" aria-label="Toggle sidebar">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4h18v16H3zM9 4v16" />
+          </svg>
+        </button>
+        <span class="crumb">Workspace</span><b class="crumb">/</b
+        ><span id="location">Overview</span>
+        <a class="download" href="/api/audit" download
+          ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+          </svg>
+          Download audit</a
+        >
+      </header>
+      <section id="overview">
+        <div class="heading">
+          <div>
+            <div class="eyebrow">
+              Recorded Meko handoffs <span>·</span> <time id="date"></time>
+            </div>
+            <h1>Redis connection refused</h1>
+          </div>
+          <button id="reconstruct" class="primary" disabled>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4v16l13-8Z" />
+            </svg>
+            Replay both rankings offline
+          </button>
+        </div>
+        <div id="recordedHandoffs" hidden>
+          <div class="switcher">
+            <div id="switch" role="group" aria-label="Recorded incidents"></div>
+            <button id="jumpToRecord">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7h17l-4-4M21 17H4l4 4" />
+              </svg>
+              Compare Meko runs
+            </button>
+          </div>
+          <article class="map">
+            <div class="mapHead">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3m-3 6v6h3"
+                />
+              </svg>
+              Agent handoff
+              <button id="about">
+                About these runs
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 19L19 4M7 4h12v12" />
+                </svg>
+              </button>
+            </div>
+            <div class="pathway"></div>
+            <div class="nodes">
+              <button data-info="0">
+                <img alt="" src="/assets/verifier.svg" /><strong
+                  >Lab verifier</strong
+                ><span>Writer</span>
+              </button>
+              <button data-info="1">
+                <img alt="" src="/assets/meko.svg" /><strong>Meko</strong
+                ><span>Shared memory</span>
+              </button>
+              <button data-info="2">
+                <img alt="" src="/assets/router.svg" /><strong>Router</strong
+                ><span>Reader</span>
+              </button>
+            </div>
+          </article>
+          <div class="split">
+            <article class="ledger">
+              <h2>Memory ranking <span class="small">By similarity</span></h2>
+              <div id="ranking"></div>
+            </article>
+            <article class="signals">
+              <h2>Diagnostic evidence</h2>
+              <div id="facts"></div>
+            </article>
+          </div>
+        </div>
+        <p id="empty" hidden>No recorded handoffs available.</p>
+        <div id="reconstruction" aria-live="polite"></div>
+        <div class="heading bench">
+          <div>
+            <div class="eyebrow">Synthetic development set</div>
+            <h2>Policy comparison</h2>
+          </div>
+          <button data-jump="arena">
+            Open arena
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 19L19 4M7 4h12v12" />
+            </svg>
+          </button>
+        </div>
+        <article id="benchmark">
+          <div id="metrics" class="tiles"></div>
+          <div id="comparison"></div>
+          <p class="muted">
+            Correct reuse or abstention decisions across 12 synthetic cases. The
+            simple baseline uses a similarity threshold of 80%.
+          </p>
+        </article>
+      </section>
+      <dialog id="dialog" aria-labelledby="dialogTitle">
+        <div class="dialogTitle">
+          <h2 id="dialogTitle"></h2>
+          <button id="close" aria-label="Close">×</button>
+        </div>
+        <div id="dialogBody"></div>
+      </dialog>
+      <section id="review" hidden>
+        <p class="eyebrow">Synthetic cases · Recorded</p>
+        <h1>Decision audit</h1>
+        <p>Inspect a saved case or repeat the test on fresh local sockets.</p>
+        <article class="choose">
+          <label for="auditCase">Recorded case</label
+          ><select id="auditCase"></select>
+          <div class="hero-actions">
+            <button id="rerun" class="primary">
+              Rerun in the offline arena
+            </button>
+            <a class="download" href="/api/audit" download
+              ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+              </svg>
+              Download audit report</a
+            >
+          </div>
+        </article>
+        <div id="auditResult" aria-live="polite"></div>
+      </section>
+      <section id="incident" hidden>
+        <p class="eyebrow">Live analysis · Uses provider quota</p>
+        <h1>Incident desk</h1>
+        <article>
+          <form id="incidentForm">
+            <label for="description">Incident description</label
+            ><textarea
+              id="description"
+              maxlength="4000"
+              required
+              placeholder="Describe the failure without credentials or personal data"
+            ></textarea
+            ><label for="mode">Execution mode</label
+            ><select id="mode">
+              <option>adaptive</option>
+              <option>memory</option>
+              <option>baseline</option>
+            </select>
+            <div class="form-actions">
+              <button type="button" id="example">Use example</button
+              ><button class="primary">Analyze incident</button>
+            </div>
+          </form>
+        </article>
+        <div id="incidentResult" aria-live="polite"></div>
+      </section>
+      <section id="arena" hidden>
+        <p class="eyebrow">Local simulation · Offline</p>
+        <h1>Adversarial arena</h1>
+        <article>
+          <label for="challenge">Challenge the memory engine</label
+          ><select id="challenge"></select
+          ><button class="primary" id="launch">Execute challenge</button>
+        </article>
+        <div id="arenaResult" aria-live="polite"></div>
+      </section>
+      <section id="replay" hidden>
+        <p class="eyebrow">Local TCP lab · Live Meko retrieval</p>
+        <h1>Replay laboratory</h1>
+        <p>
+          Reproduce a fault, retrieve historical knowledge and verify
+          connectivity after an allowlisted repair. Gemini may be used if recall
+          is not applicable.
+        </p>
+        <article>
+          <label for="scenario">Failure scenario</label
+          ><select id="scenario">
+            <option value="wrong_port">Incorrect application port</option>
+            <option value="service_stopped">Stopped service</option></select
+          ><button class="primary" id="replayLaunch">
+            Run controlled replay
+          </button>
+        </article>
+        <article>
+          <h2>Can a second agent reuse the fix?</h2>
+          <p>
+            Agent A verifies both Redis fixes in a local TCP lab. Agent B must
+            retrieve the exact record and match fresh evidence. Choose the fault
+            above. These checks never call Gemini.
+          </p>
+          <button id="simulate">Simulate offline</button>
+          <button id="seed" title="Writes to the demo datapack">
+            Save two verified fixes to Meko
+          </button>
+          <button id="reuse" class="primary">Verify handoff via Meko</button>
+          <p class="muted">
+            Live writes use the separate demo datapack. Save once, then verify
+            each fault with one search.
+          </p>
+          <p id="captureState"></p>
+        </article>
+        <div id="replayResult" aria-live="polite"></div>
+      </section>
+      <section id="memory" hidden>
+        <p class="eyebrow">Local trust records</p>
+        <h1>Knowledge history</h1>
+        <button class="primary" id="refresh">Load tracked memories</button>
+        <div id="memoryList"></div>
+        <article id="history" hidden>
+          <h2>Historical snapshot</h2>
+          <label for="position">Event position</label
+          ><input type="range" id="position" min="0" value="0" />
+          <div id="trustChart"></div>
+          <div id="snapshot"></div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

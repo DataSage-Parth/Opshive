@@ -12,7 +12,7 @@ OpsHive helps on-call engineers and support leads inspect how an agent chose a f
 
 **Recorded live result.** OpsHive rejected a **93.50%** similarity match and used a **93.13%** match. The wrong-port memory ranked first twice. Only the first outage needed it. In the second outage the ports already matched and the service was stopped.
 
-Choose **Overview → Compare Meko runs → Replay both rankings offline**. Both faults run on fresh local sockets. The first repair updates a temporary history. The router sees the recorded scores for two candidates per incident and decides again without reading the stored verdicts. No provider calls are made.
+On **Overview**, switch between **Wrong port** and **Stopped service**, or open **Compare Meko runs** for a side-by-side view. Close the comparison and select **Replay both rankings offline**. Both faults run on fresh local sockets. The first repair updates a temporary history. The router sees the recorded scores for two candidates per incident and decides again without reading the stored verdicts. No provider calls are made.
 
 | Local TCP fault | Port fix similarity | Start-service similarity | Action | Result |
 |---|---:|---:|---|---|
