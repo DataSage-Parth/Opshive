@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-28",
+  "source": "Transcribed from OpsHive screenshots of two Meko handoffs in the local TCP lab. Only the two approved candidates are shown. Scores are rounded to four decimal places.",
+  "writer": "opshive_lab_verifier",
+  "reader": "opshive_router",
+  "runs": [
+    {
+      "scenario": "wrong_port",
+      "label": "Incorrect application port",
+      "evidence": "The service answered a ping. The app was trying a different port.",
+      "before": {"service_running": true, "port_matches": false, "application_connected": false},
+      "after": {"application_connected": true},
+      "candidates": [
+        {"reference": "REDIS-PORT-01", "similarity": 0.9360, "trust": 0.5, "decision": "used"},
+        {"reference": "REDIS-STOPPED-01", "similarity": 0.9276, "trust": 0.5, "decision": "rejected"}
+      ]
+    },
+    {
+      "scenario": "service_stopped",
+      "label": "Stopped service",
+      "evidence": "The ports already matched. The service did not answer a ping.",
+      "before": {"service_running": false, "port_matches": true, "application_connected": false},
+      "after": {"application_connected": true},
+      "candidates": [
+        {"reference": "REDIS-PORT-01", "similarity": 0.9350, "trust": 0.6667, "decision": "rejected"},
+        {"reference": "REDIS-STOPPED-01", "similarity": 0.9313, "trust": 0.5, "decision": "used"}
+      ]
+    }
+  ]
+}
